@@ -45,8 +45,8 @@ const FOTOS = {
   'Crema de z': '1476718406336-bb5a9690ee2a',
   'Crema de e': '1594756202469-9ff9799b2e4e',
   'Crema de b': '1626200419199-391ae4be7a41',
-  'Hamburguesa en pan con e': '1610970878459-a0e464d7592b',
-  'Hamburguesa en pan con p': '1594212699903-ec8a3eca50f5',
+  'Hamburguesa con e': '1615385361723-9f4c2daf42f4',
+  'Hamburguesa con p': '1615385361723-9f4c2daf42f4',
   'Zapallos': '1649434150059-13fee33e1de4',
   'Pimentones': '1673646960062-9aeb2188335f',
   'Camotes': '1585036746932-2680059332cc',
@@ -214,13 +214,26 @@ const ensaladas = (w) => { const G = {}; S.ensaladas.forEach((e) => { let d = S.
 const REGLA = 'Lavar, picar, escurrir y guardar en potes tapados. Sin sal, limón, aceite ni palta.'
 const textoEnsaladas = (w) => '*Ensaladas de la semana*\n' + ensaladas(w).map(([f, L]) => `\n*${dow(f)} ${F(f).getDate()}*\n` + L.map((e) => `- ${e.nombre}: ${e.cantidades}. Guardar: ${e.guardar.toLowerCase()}.`).join('\n')).join('\n') + '\n\n' + REGLA
 const textoSemana = (w) => '*Menú de la semana*\n' + S.dias.filter((d) => domingo(d.fecha) === w).map((d) => `\n*${dow(d.fecha)} ${F(d.fecha).getDate()}*\n` + (libre(d.cena) ? 'Libre' : `Almuerzo: ${d.almuerzo}${d.ens_alm ? `. ${enTxt(d.ens_alm)}` : ''}\nCena: ${d.cena}${d.cena_alt ? ' o tostadas' : ''}${d.ens_cena ? `. ${enTxt(d.ens_cena)}` : ''} (${quienCocina(d).toLowerCase().replace(/isi|balti/g, (c) => c[0].toUpperCase() + c.slice(1))})`)).join('\n')
-const hojaEns = (w) => `<div class="hens">${[ensaladas(w).slice(0, 1), ensaladas(w).slice(1)].map((G) => `<div>${G.map(([f, L]) => `<h3>${dow(f)} ${F(f).getDate()}</h3>${L.map((e) => `<p><b>${h(e.nombre)}.</b> ${h(e.cantidades)}. <i>${h(e.guardar)}.</i></p>`).join('')}`).join('')}</div>`).join('')}</div><p class="regla">${REGLA}</p>`
+const hojaEns = (w) => `<div class="hens">${ensaladas(w).map(([f, L]) => `<div style="--c:${L.length}"><h3>${dow(f)} ${F(f).getDate()}</h3><div>${L.map((e) => `<p><b>${h(e.nombre)}</b>${h(e.cantidades)}. <i>${h(e.guardar)}.</i></p>`).join('')}</div></div>`).join('')}</div><p class="regla">${REGLA}</p>`
 const enCorta = (e) => enTxt(e).replace(' con cebolla', '').replace('tomate cherry', 'cherry')
 const corto = (t) => t.replace(/(Alb[óo]ndigas|Hamburguesas?|rellenos) de pavo/i, '$1').replace('rellenos y choclo', 'rellenos con choclo').replace('choclo con arroz', 'choclo y arroz').replace('zapallo italiano, champiñones', 'verduras')
-const hojaSemana = (w) => { const L = S.dias.filter((d) => domingo(d.fecha) === w), n = [...new Set(S.dias.map((d) => domingo(d.fecha)))].indexOf(w) + 1, z = L[L.length - 1].fecha
-  return `<article class="hs"><header><h1>Semana ${n}</h1><p>${corta(w).slice(4)} al ${corta(z).slice(4)}</p></header><table><thead><tr><th>Día</th><th>Almuerzo</th><th>Cena</th><th>Cocina</th><th>Sacar del freezer</th></tr></thead><tbody>${L.map((d) => `<tr class="${d.cocina ? 'g' : ''}"><th>${dow(d.fecha)}<b>${F(d.fecha).getDate()}</b></th>${libre(d.cena) ? '<td colspan="3">Libre. Lo que quede en el refri</td>' : `<td>${h(corto(d.almuerzo))}${d.ens_alm ? `<em>${h(enCorta(d.ens_alm))}</em>` : ''}</td><td>${h(corto(d.cena))}${d.ens_cena ? `<em>${h(enCorta(d.ens_cena))}${/^Junta/.test(d.ens_cena.x) ? ' (la arma Papá)' : ''}</em>` : ''}${d.cena_alt ? '<small>O tostadas, cada uno las suyas</small>' : ''}</td><td>${h(wraps(d) ? 'Isi (arroz)' : d.cocina || 'Solo calentar')}</td>`}<td>${h(lista(sacar(d.fecha).map((x) => corto(x.x).replace(' con arroz', '').replace('carne molida de', 'carne de'))).replace('pechuga de pavo y pechuga de pollo', 'pechugas de pavo y pollo').replace(/^./, (c) => c.toUpperCase())) || '—'}</td></tr>`).join('')}</tbody></table><p class="nota">Fondo amarillo: día de cocinar. Del freezer se saca en la noche y se deja en el refri.</p><section><h2>Preparar las ensaladas</h2>${hojaEns(w)}</section></article>` }
+const ini = (t) => t.replace(/^./, (c) => c.toUpperCase())
+const deFreezer = (f) => ini(lista(sacar(f).map((x) => corto(x.x).replace(' con arroz', '').replace('carne molida de', 'carne de'))).replace('pechuga de pavo y pechuga de pollo', 'pechugas de pavo y pollo'))
+// Hojas tamaño carta, horizontales: una columna por día
+const hojaSemana = (w) => {
+  const L = S.dias.filter((d) => domingo(d.fecha) === w), n = [...new Set(S.dias.map((d) => domingo(d.fecha)))].indexOf(w) + 1
+  const plato = (x, e, alt = '') => `<b>${h(corto(x))}</b>${e ? `<em>${h(ini(enCorta(e)))}${/^Junta/.test(e.x) ? '. La arma Papá' : ''}</em>` : ''}${alt}`
+  const fila = (t, k, fn) => `<tr class="${k}"><th>${t}</th>${L.map((d) => `<td>${fn(d)}</td>`).join('')}</tr>`, nada = '<span class="nada">–</span>'
+  return `<article class="hs"><header><h1>Semana ${n}</h1><p>${tramoLargo(L)}</p></header><table class="sem"><thead><tr><td></td>${L.map((d) => `<th>${dow(d.fecha)}<b>${F(d.fecha).getDate()}</b></th>`).join('')}</tr></thead><tbody>
+  ${fila('Almuerzo', 'com', (d) => (libre(d.almuerzo) ? '<span class="nada">Libre</span>' : plato(d.almuerzo, d.ens_alm)))}
+  ${fila('Cena', 'com', (d) => (libre(d.cena) ? '<span class="nada">Libre</span>' : plato(d.cena, d.ens_cena, d.cena_alt ? '<small>O tostadas</small>' : '')))}
+  ${fila('Cocina', 'coc', (d) => (libre(d.cena) ? nada : h(wraps(d) ? 'Isi, solo arroz' : d.cocina || 'Solo calentar')))}
+  ${fila('Sacar del freezer', 'fre', (d) => h(deFreezer(d.fecha)) || nada)}
+  </tbody></table><section><h2>Ensaladas para dejar listas</h2>${hojaEns(w)}</section></article>`
+}
+const tramoLargo = (L) => { const f = (d) => `${F(d.fecha).getDate()} de ${ML[F(d.fecha).getMonth()]}`; return `${f(L[0])} al ${f(L[L.length - 1])}` }
 const textoMes = () => '*Menú del mes*' + S.dias.map((d) => `${F(d.fecha).getDay() ? '' : '\n'}\n${dow(d.fecha).slice(0, 3)} ${F(d.fecha).getDate()}: ${libre(d.cena) ? 'libre' : `${d.alm_corto} / ${d.cena_corto}`}`).join('')
-const hojaMes = () => { const D0 = S.dias, W = []; D0.forEach((d, i) => (W[Math.floor(i / 7)] ??= []).push(d)); return `<article class="hs mes"><header><h1>Menú del mes</h1><p>${corta(D0[0].fecha).slice(4)} al ${corta(D0[D0.length - 1].fecha).slice(4)}</p></header><table><thead><tr>${DL.map((x) => `<th>${x}</th>`).join('')}</tr></thead><tbody>${W.map((L) => `<tr>${L.map((d) => `<td class="${d.cocina ? 'g' : ''}"><strong>${F(d.fecha).getDate()}</strong>${libre(d.cena) ? '<p>Libre</p>' : `<p><i>Almuerzo</i>${h(d.alm_corto)}</p><p><i>Cena</i>${h(d.cena_corto)}</p>${d.cocina ? `<small>${wraps(d) ? 'Isi hace arroz' : `Cocina ${h(d.cocina)}`}</small>` : ''}`}</td>`).join('')}</tr>`).join('')}</tbody></table><p class="nota">Fondo amarillo: día de cocinar.</p></article>` }
+const hojaMes = () => { const W = []; S.dias.forEach((d, i) => (W[Math.floor(i / 7)] ??= []).push(d)); return `<article class="hs"><header><h1>Menú del mes</h1><p>${tramoLargo(S.dias)}</p></header><table class="mes"><thead><tr>${DL.map((x) => `<th>${x}</th>`).join('')}</tr></thead><tbody>${W.map((L) => `<tr>${L.map((d) => `<td><strong>${F(d.fecha).getDate()}</strong>${libre(d.cena) ? '<span class="nada">Libre</span>' : `<p><i>Almuerzo</i>${h(d.alm_corto)}</p><p><i>Cena</i>${h(d.cena_corto)}</p>`}</td>`).join('')}</tr>`).join('')}</tbody></table></article>` }
 const ultima = (id) => S.compras.filter((c) => c.producto === id && c.comprado).map((c) => c.comprado).sort().pop()
 const hace = (f) => { const n = Math.round((F(hoy()) - F(f)) / 864e5); return n <= 0 ? 'hoy' : n === 1 ? 'ayer' : `hace ${n} días` }
 
