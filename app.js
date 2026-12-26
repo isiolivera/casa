@@ -1,0 +1,318 @@
+// Pantallas de la web. Los datos vienen de `datos` (conexion.js).
+{
+const $ = (s, r = document) => r.querySelector(s), main = $('main'), dlg = $('dialog'), nav = $('nav')
+const h = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
+const hn = (t) => h(t).replace(/(\d) (g|kg|ml|min|h)\b|(\d) (°C)/g, (m) => m.replace(' ', '\u00a0')) // el número no se separa de su unidad
+const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+const F = (s) => { const [a, m, d] = s.split('-'); return new Date(+a, m - 1, +d) }
+const mas = (s, n) => { const d = F(s); d.setDate(d.getDate() + n); return iso(d) }
+const hoy = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Santiago', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()) // siempre hora de Chile
+// Qué puede hacer cada uno (los mismos permisos están en la base)
+const soy = (...n) => n.includes(S.yo.nombre), puede = { agregar: () => soy('Isi', 'Balti'), editar: () => soy('Isi'), comprar: (t) => soy('Isi') || (soy('Papá') && t === 'feria') }
+const VISTAS = { Papá: [['inicio', 'Inicio'], ['compras', 'Feria'], ['habitos', 'Hábitos']], todos: [['inicio', 'Inicio'], ['menu', 'Menú'], ['cocina', 'Cocina'], ['compras', 'Compras'], ['habitos', 'Hábitos']] }
+const vistas = () => VISTAS[S.yo.nombre] || VISTAS.todos
+const domingo = (s) => mas(s, -F(s).getDay())
+const DL = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'], ML = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
+const dow = (s) => DL[F(s).getDay()], corta = (s) => `${dow(s).slice(0, 3).toLowerCase()} ${F(s).getDate()} ${ML[F(s).getMonth()].slice(0, 3)}`
+const plural = (n, a, b) => `${n} ${n === 1 ? a : b}`
+const HAB = [['deporte', 'Hice deporte', 'Deporte', '#2454D6', '#fff', '<path d="M4 9v6M7 6.5v11M17 6.5v11M20 9v6M7 12h10"/>'], ['sano', 'Comí sano', 'Sano', '#23805A', '#fff', '<path d="M12 8c-3-2.500-7-1-7 4 0 4.500 3 8.500 5 8.500 1 0 1.200-.500 2-.500s1 .500 2 .500c2 0 5-4 5-8.500 0-5-4-6.500-7-4zM12 8c0-2 1-4 3-4.500"/>'], ['agua', 'Tomé agua', 'Agua', '#7DB8F7', '#13213F', '<path d="M12 3.500c3.500 4.200 6 7.200 6 10.500a6 6 0 0 1-12 0c0-3.300 2.500-6.300 6-10.500z"/>']]
+const TIC = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.500l5.500 5.500L20 6.500"/></svg>'
+const ahora = () => hoy()
+let S = null, semana = null, parte = '', vistos = new Set(), tocado = null, viaje = null, tm = true, modo = 'semana', plano = 'semana', corre = hoy(), ultimoHoy = hoy(), habRango = '', avisosOn = null, reloj
+
+const avisar = (t) => { const a = $('#aviso'); a.textContent = t; a.hidden = true; void a.offsetWidth; a.hidden = false; clearTimeout(reloj); reloj = setTimeout(() => (a.hidden = true), 3800) }
+// Cambia en pantalla al tiro; si falla, vuelve a cargar lo real
+async function guardar(cambio, accion, ok) {
+  cambio?.(); pinta()
+  try { await accion(); if (ok) avisar(ok); return true } catch (e) { console.error(e); avisar('No se guardó. Revisa tu conexión y prueba de nuevo.'); await cargar(true).catch(() => {}); return false }
+}
+const D = (f) => S.dias.find((d) => d.fecha === f), R = (id) => S.recetas.find((r) => r.id === id), P = (id) => S.productos.find((p) => p.id === id) || { nombre: 'Producto', marca: '' }
+const img = (p) => `<span class="img">${p.url ? `<img src="${h(p.url)}" alt="">` : ART.prod(p.arte)}</span>`
+const bajas = (d) => [...(d.baja || []), ...(d.baja_alm || [])]
+const sacar = (f) => S.dias.flatMap((d) => bajas(d).filter((b) => mas(d.fecha, -b.n) === f))
+const wa = (t) => `https://wa.me/?text=${encodeURIComponent(t)}`
+const macros = (k, p) => (k ? `${k} kcal · ${p} g proteína` : '')
+
+const lista = (L) => L.join(', ').replace(/, ([^,]*)$/, ' y $1')
+const arteDe = (n = '') => ([[/^pollo/i, 'pollo'], [/^pavo/i, 'pavo'], [/^zapallos/i, 'zapallos'], [/^chapsui/i, 'wok'], [/^bud/i, 'budin'], [/^tomat/i, 'tomatican'], [/^carne mong/i, 'mongoliana'], [/^piment/i, 'pimentones'], [/^camote/i, 'camotes'], [/^crema de zap/i, 'crema'], [/^crema/i, 'cremav'], [/^wraps/i, 'wraps'], [/^hamb/i, 'hamburguesa'], [/^alb/i, 'albondigas'], [/^salmón con soya/i, 'salmonsoya'], [/^salm/i, 'salmon'], [/^reineta/i, 'reineta'], [/^tortilla/i, 'porotos'], [/^camarones con b/i, 'camarones2'], [/^camarones/i, 'camarones']].find((x) => x[0].test(n)) || [])[1]
+const libre = (t) => t === 'Sobras o libre'
+const hecho = (k) => S.hechos.find((x) => x.clave === k)
+const check = (k, t) => `<button class="chk" data-a="hecho" data-v="${h(k)}" aria-pressed="${!!hecho(k)}" aria-label="${h(t)}">${TIC}</button>`
+const duracion = (m) => (m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ' ' + (m % 60) : ''}` : `${m} min`)
+const cocineros = (d) => (d.cocina || '').split(' y ').filter(Boolean)
+const wraps = (d) => /^wraps/i.test(d.cena)
+const quienCocina = (d) => (wraps(d) ? 'Cada uno arma el suyo' : d.cocina ? 'Cocina ' + d.cocina : !d.receta ? '' : 'Solo calentar')
+const quienCena = (d) => (wraps(d) || !d.cocina ? quienCocina(d) : cocineros(d).length > 1 ? (soy('Isi') ? 'La haces tú' : 'La hace Isi') : d.cocina === S.yo.nombre ? 'Cocinas tú' : quienCocina(d))
+const mias = (d, q) => R(d.receta).tandas.filter((t) => (t.q || d.cocina) === q)
+const listas = (d, q) => mias(d, q).filter((t) => hecho(`${d.fecha}|c|${t.id}`)).length
+const minutos = (d, q) => R(d.receta).min_q?.[q] || d.minutos
+const titulo = (d) => (d.receta.startsWith('dom') ? 'Cocina para la semana' : d.receta.startsWith('lun') ? R(d.receta).nombre : d.receta.startsWith('jue') ? `${d.cena_corto}, y la cena del viernes` : d.cena)
+const arteDia = (d, q) => arteDe(d.receta.startsWith('lun') ? D(mas(d.fecha, 1))?.almuerzo : d.receta.startsWith('dom') && q === 'Balti' ? d.almuerzo : d.cena)
+const humo = '<svg class="humo" viewBox="0 0 60 40" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" aria-hidden="true"><path d="M14 36c-7-9 7-14 0-26"/><path d="M30 36c-7-9 7-14 0-26"/><path d="M46 36c-7-9 7-14 0-26"/></svg>'
+const barra = (id, n, de) => `<span class="barra" role="img" aria-label="${n} de ${de} listo"><i data-mv="${id}" data-val="${de ? n / de : 0}"></i></span>`
+const segm = (id, L, act) => `<div class="seg" data-mv="seg-${id}" data-val="${L.findIndex((x) => x[0] === act)}" style="--n:${L.length}">${L.map((x) => (x[2] ? `<a href="${x[2]}" ${x[0] === act ? 'aria-current="true"' : ''}>${x[1]}</a>` : `<button data-a="${id}" data-v="${h(x[0])}" aria-pressed="${x[0] === act}">${x[1]}</button>`)).join('')}</div>`
+const SITIO = { hoy: ['Se come hoy', '<path d="M4 12a8 8 0 0 0 16 0zM3 12h18M9 5v3M13 4v4"/>'], refri: ['Al refri', '<rect x="6" y="3" width="12" height="18" rx="3"/><path d="M6 10h12M9 6v1.500M9 13v3"/>'], freezer: ['Al freezer', '<path d="M12 3v18M4.200 7.500l15.600 9M19.800 7.500l-15.600 9M9.500 4.500L12 7l2.500-2.500M9.500 19.500L12 17l2.500 2.500"/>'] }
+const ico = (x) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${x}</svg>`
+// Todo lo que hay que hacer un día, con su persona
+function tareas(f) {
+  const d = D(f), t = [], r = d && R(d.receta)
+  viajes().filter((x) => x.fecha === f).forEach((x) => t.push({ k: `${f}|${x.tienda}`, q: x.tienda === 'feria' ? 'Papá' : 'Isi', h: '10:00', x: x.tienda === 'feria' ? 'Ir a la feria' : 'Ir al supermercado', s: x.falta ? `Faltan ${plural(x.falta, 'producto', 'productos')}` : 'Todo comprado', l: '#compras', v: `${x.fecha}|${x.tienda}` }))
+  if (!d) return t
+  if (r) for (const q of cocineros(d)) t.push({ k: `${f}|cocina|${q}`, q, h: d.hora, x: titulo(d), coc: 1, fin: listas(d, q) === mias(d, q).length, l: `#cocina-${f}` })
+  const b = sacar(f); if (b.length && d.quien_baja) t.push({ k: `${f}|sacar`, q: d.quien_baja, h: '21:00', x: `Sacar del freezer: ${lista(b.map((x) => x.x))}`, s: 'Déjalo descongelando en el refri' })
+  d.tareas.forEach((x, i) => t.push({ k: `${f}|t${i}`, ...x }))
+  return t.sort((a, z) => (a.h || '99').localeCompare(z.h || '99'))
+}
+function almuerzoDe(q, d) {
+  if (!d) return null
+  const n = F(d.fecha).getDay(), casa = n === 0 || n === 6 || d.feriado
+  if (libre(d.almuerzo)) return { t: 'Almuerzo', x: 'Libre, o lo que quede en el refri' }
+  if (casa) return { t: 'Almuerzo', x: d.almuerzo, s: n === 0 ? 'Recién hecho, almuerzan los 3' : 'Está en el refri, solo calentar. Almuerzan los 3', k: d }
+  if (q === 'Isi') return null
+  return { t: 'Almuerzo', x: d.almuerzo, s: q === 'Balti' ? 'Es la vianda que te llevas al trabajo' : 'Tu pote está listo en el refri. Calienta 2 a 3 min', k: d }
+}
+const altTxt = (d) => (d.cena_alt ? `<small class="alt">${h(d.cena_alt)}</small>` : '')
+const enTxt = (e) => (e ? `Ensalada: ${typeof e === 'string' ? e.toLowerCase() : e.n.toLowerCase()}` : '')
+const comida = (t, x, s, m, f, e, alt = '') => { if (soy('Papá')) m = ''; const el = soy('Papá') ? 'div' : 'a'; return `<${el} class="comida" ${el === 'a' ? `href="#dia-${f}"` : ''}><span class="mini">${ART.plato(arteDe(x))}</span><span><small>${t}</small><b>${h(x)}</b>${e ? `<small class="en">${h(enTxt(e))}</small>` : ''}${alt}<small>${s ? h(s) : ''}${s && m ? '<br>' : ''}${m}</small></span></${el}>` }
+const toggles = (chico) => { const mio = (k) => S.habitos.some((x) => x.persona === S.yo.id && x.fecha === hoy() && x.habito === k); return `<div class="hab ${chico ? 'ch' : ''}">${HAB.map((x) => `<button data-a="habito" data-v="${x[0]}" aria-pressed="${mio(x[0])}" style="--c:${x[3]};--t:${x[4]}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${x[5]}</svg>${x[1]}${chico ? '' : `<small>${mio(x[0]) ? 'Listo' : 'Marcar'}</small>`}</button>`).join('')}</div>` }
+
+const V = {
+  inicio() {
+    const f = ahora(), d = D(f), yo = S.yo.nombre, T = tareas(f), papa = soy('Papá'), mias_ = T.filter((x) => x.q === yo && !x.coc), coc = T.find((x) => x.q === yo && x.coc), prox = papa && viajes().find((x) => x.fecha > f && x.falta), al = almuerzoDe(yo, d), prim = S.dias[0]?.fecha
+    return `<header><p class="m">${dow(f)} ${F(f).getDate()} de ${ML[F(f).getMonth()]}</p><h1>Hola, ${h(yo)}</h1></header>
+    ${avisosOn === false ? `<button class="card activar" data-a="avisos"><span><b>Activa tus avisos</b><small>En este celular te llega solo lo tuyo</small></span><span class="ir">Activar</span></button>` : ''}
+    <section><h2>Lo que te toca hoy</h2>${coc ? hero(d, yo, true) : ''}${mias_.length ? `<div class="card lista">${mias_.map((x) => `<div class="tar ${hecho(x.k) ? 'si' : ''}">${check(x.k, x.x)}<div><b>${h(x.x)}</b>${x.s ? `<small>${h(x.s)}</small>` : ''}${x.l ? `<a class="lk" href="${x.l}" ${x.v ? `data-a="viaje" data-v="${x.v}"` : ''}>Ver la lista</a>` : ''}</div><span class="m">${h(x.h || '')}</span></div>`).join('')}</div>` : coc ? '' : `<div class="card"><b>Hoy no te toca nada</b>${prox ? `<small>La próxima feria es el ${dow(prox.fecha).toLowerCase()} ${F(prox.fecha).getDate()}</small>` : ''}</div>`}</section>
+    ${d ? `<section><h2>Lo que comes hoy</h2><div class="card lista">${al ? (al.k ? comida(al.t, al.x, al.s, macros(d.alm_kcal, d.alm_prot), f, (yo === 'Balti' && d.ens_vianda) || d.ens_alm) : `<div class="comida sola"><span><small>${al.t}</small><b>${h(al.x)}</b></span></div>`) : '<div class="comida sola"><span><small>Almuerzo</small><b>Almuerzas en el trabajo</b></span></div>'}${libre(d.cena) ? '<div class="comida sola"><span><small>Cena</small><b>Libre, o lo que quede en el refri</b></span></div>' : comida('Cena', d.cena, papa && d.cocina && !wraps(d) ? '' : quienCena(d), macros(d.cena_kcal, d.cena_prot), f, d.ens_cena, altTxt(d))}</div></section>` : `<section class="card"><b>${prim && f < prim ? `El menú parte el ${corta(prim)}` : 'No hay menú para hoy'}</b></section>`}
+    ${papa && d && (d.ens_alm || d.ens_cena) ? `<section><h2>La ensalada de hoy</h2><div class="card lista">${[['Almuerzo', d.ens_alm], ['Cena', d.ens_cena]].filter((x) => x[1]).map((x) => `<div class="ensa"><small>${x[0]}</small><b>${h(x[1].n)}</b><p>${h(x[1].x)}</p></div>`).join('')}</div></section>` : ''}
+    <section><h2>Tus hábitos de hoy</h2>${toggles(true)}</section>
+    <button class="edit" style="justify-self:center" data-a="salir">Cambiar de persona</button>`
+  },
+  menu() {
+    const W = [...new Set(S.dias.map((d) => domingo(d.fecha)))]; if (!W.includes(semana)) semana = W.includes(domingo(ahora())) ? domingo(ahora()) : W.find((w) => w > hoy()) || W[W.length - 1]
+    const i = W.indexOf(semana), tramo = (w) => `${corta(w).slice(4)} al ${corta(mas(w, 6)).slice(4)}`, b = (n, l, t) => (W[n] ? `<button data-a="semana" data-v="${W[n]}" aria-label="${l}">${t}</button>` : '<span></span>')
+    const cab = `<h1>Menú</h1>${segm('plano', [['semana', 'Semana'], ['mes', 'Mes']], plano)}`
+    const hojas = (t, L) => `<section class="card" style="display:grid;gap:12px"><h2>${t}</h2>${L.map((x) => `<div class="hj"><b>${x[0]}</b><button data-a="imprimir" data-v="${x[1]}">Imprimir</button><a target="_blank" rel="noopener" href="${h(wa(x[2]))}">WhatsApp</a></div>`).join('')}</section>`
+    if (plano === 'mes') return `${cab}${W.map((w, n) => `<section class="card mesl"><h2>Semana ${n + 1}<small>${tramo(w)}</small></h2><div class="ml cb"><span>Día</span><span>Almuerzo</span><span>Cena</span></div>${S.dias.filter((d) => domingo(d.fecha) === w).map((d) => `<a class="ml ${d.fecha === hoy() ? 'hoy' : ''}" href="#dia-${d.fecha}"><b>${dow(d.fecha).slice(0, 3)} ${F(d.fecha).getDate()}</b><span>${h(d.alm_corto)}</span><span>${h(d.cena_corto)}</span></a>`).join('')}</section>`).join('')}${hojas('Hoja para el refri', [['Todo el mes', 'mes', textoMes()]])}`
+    return `${cab}<div class="pag">${b(i - 1, 'Semana anterior', '‹')}<div style="text-align:center"><h2>Semana ${i + 1}</h2><p class="m">${tramo(semana)}</p></div>${b(i + 1, 'Semana siguiente', '›')}</div>
+    ${S.dias.filter((d) => domingo(d.fecha) === semana).map((d) => `<a class="card md ${d.fecha === hoy() ? 'hoy' : ''}" href="#dia-${d.fecha}"><div class="top"><b>${dow(d.fecha)} ${F(d.fecha).getDate()}${d.fecha === hoy() ? ' · hoy' : ''}</b><small>${h(d.receta?.startsWith('lun') ? 'Isi hace arroz' : quienCocina(d))}</small></div>${libre(d.cena) ? '<p class="m">Libre. Se come lo que quede en el refri</p>' : `<dl><dt>Almuerzo</dt><dd>${h(d.almuerzo)}${d.ens_alm ? `<small class="en">${h(enTxt(d.ens_alm))}</small>` : ''}</dd><dt>Cena</dt><dd>${h(d.cena)}${d.ens_cena ? `<small class="en">${h(enTxt(d.ens_cena))}</small>` : ''}${altTxt(d)}</dd></dl>`}</a>`).join('')}
+    ${hojas('Hojas para el refri', [['Esta semana', 'semana', textoSemana(semana)], ['Solo ensaladas', 'ensaladas', textoEnsaladas(semana)]])}`
+  },
+  dia(f) {
+    const d = D(f); if (!d) return '<h1>No hay menú para ese día</h1><a class="b" href="#menu">Ver el menú</a>'
+    const T = tareas(f), pl = (t, x, k, p, s, b, e, alt = '') => `<section class="card plato">${ART.plato(arteDe(x))}<div><div><p class="m">${t}</p><h2>${h(x)}</h2>${e ? `<small class="en">${h(enTxt(e))}</small>` : ''}${alt}<p class="m">${[s, macros(k, p)].filter(Boolean).join(' · ')}</p></div>${b}</div></section>`
+    return `<a class="volver" href="#menu">‹ Menú</a><h1>${dow(f)} ${F(f).getDate()} de ${ML[F(f).getMonth()]}</h1>
+    ${libre(d.cena) ? '<div class="card"><b>Libre. Se come lo que quede en el refri</b></div>' : pl('Almuerzo', d.almuerzo, d.alm_kcal, d.alm_prot, F(f).getDay() === 0 || d.feriado ? 'Los 3' : 'Papá y Balti', '', d.ens_alm) + pl('Cena', d.cena, d.cena_kcal, d.cena_prot, quienCena(d), `<a class="b" href="#cocina-${f}">${d.cocina ? 'Ver qué se cocina' : 'Ver cómo'}</a>${otras(d).length ? `<button class="b s" data-a="cambiar" data-v="${f}">Cambiar por otra noche</button>` : ''}`, d.ens_cena, altTxt(d))}
+    ${T.length ? `<section><h2>Quién hace qué</h2><div class="card lista">${T.map((x) => `<div class="tarea"><b>${h(x.q)}</b><span>${h(x.x)}</span><span>${h(x.h || '')}</span></div>`).join('')}</div></section>` : ''}`
+  },
+  // 1. elige el día  2. qué cocinas  3. dónde queda cada cosa
+  cocina(f) {
+    const yo = S.yo.nombre, d = D(f) || D(ahora()) || (ahora() < S.dias[0].fecha ? S.dias[0] : S.dias[S.dias.length - 1]); f = d.fecha
+    const W = [...new Set(S.dias.map((x) => domingo(x.fecha)))], w = domingo(f), i = W.indexOf(w), b = (n, l, t) => (W[n] ? `<a href="#cocina-${mas(f, 7 * (n - i))}" aria-label="${l}">${t}</a>` : '<span></span>')
+    const cs = cocineros(d), q = cs.length > 1 ? (cs.includes(parte) ? parte : cs.includes(yo) ? yo : cs[0]) : cs[0]
+    const cab = `<h1>Cocina</h1>${segCoc('cocina')}<div class="card semana"><div class="pag">${b(i - 1, 'Semana anterior', '‹')}<h2>Semana ${i + 1}</h2>${b(i + 1, 'Semana siguiente', '›')}</div><div class="tira7">${S.dias.filter((x) => domingo(x.fecha) === w).map((x) => { const c = cocineros(x); return `<a href="#cocina-${x.fecha}" class="${c.includes(yo) ? 'mio' : ''}" ${x.fecha === f ? 'aria-current="date"' : ''}><span>${dow(x.fecha).slice(0, 3)}</span><b>${F(x.fecha).getDate()}</b><small>${c.length > 1 ? 'Los 2' : c[0] || (x.receta ? 'Nadie' : 'Libre')}</small></a>` }).join('')}</div></div>`
+    if (!d.receta) return cab + `<div class="card"><b>${dow(f)} ${F(f).getDate()}: no se cocina</b><small>Día libre. Se come lo que quede en el refri.</small></div>`
+    const r = R(d.receta), filas = (L) => `<div class="card lista">${L.map((t, n) => { const k = `${f}|c|${t.id}`, on = hecho(k); return `<div class="prep ${on ? 'si' : ''}"><button class="num" data-a="hecho" data-v="${k}" aria-pressed="${!!on}" aria-label="${h(t.n)}, listo">${on ? TIC : L.length > 1 ? n + 1 : ''}</button><a href="#receta-${f}-${t.id}"><span class="img">${ART.prod(t.arte)}</span><span><b>${h(t.n)}</b><small>${t.m} min</small><small class="para">${h(t.para)}</small></span></a></div>` }).join('')}</div>`
+    const suyas = q ? mias(d, q) : r.tandas, cada = q ? r.tandas.filter((t) => t.q === 'Cada uno') : [], rep = r.reparto.filter((x) => q && (!x.p || x.p === q)), ex = cada.length ? `<section><h2>La cena, cada uno la suya</h2>${filas(cada)}</section>` : ''
+    return `${cab}${cs.length > 1 ? segm('parte', cs.map((x) => [x, x === yo ? 'Tu parte' : 'Lo de ' + x]), q) : ''}
+    ${q ? hero(d, q) : `<div class="card"><b>${dow(f)} ${F(f).getDate()}: no se cocina</b><small>La cena ya está hecha, solo se calienta.</small></div>`}
+    ${q === yo || !q ? '' : ex}
+    <section><h2>${!q ? 'Cómo se calienta' : q === yo ? 'Primero, cocina' : `Lo que cocina ${h(q)}`}</h2>${q === yo ? '<p class="m">Toca cada una para ver la receta.</p>' : ''}${filas(suyas)}</section>
+    ${rep.length ? `<section><h2>${q === yo ? 'Después, guarda' : 'Dónde queda cada cosa'}</h2><div class="card lista">${Object.keys(SITIO).map((a) => { const L = rep.filter((x) => x.a === a); return L.length ? `<div class="sitio ${a}"><i>${ico(SITIO[a][1])}</i><div><b>${SITIO[a][0]}</b>${L.map((x) => `<p><strong>${h(x.t)}</strong> <span>${h(x.q)}</span><br>${hn(x.x)}</p>`).join('')}</div></div>` : '' }).join('')}</div></section>` : ''}
+    ${q === yo ? ex : ''}`
+  },
+  // Una sola preparación por pantalla
+  receta(v) {
+    const f = v.slice(0, 10), d = D(f), r = d && R(d.receta), t = r?.tandas.find((x) => x.id === v.slice(11)); if (!t) return V.cocina(f)
+    const q = t.q || d.cocina, L = r.tandas.filter((x) => (x.q || d.cocina) === q), n = L.indexOf(t), k = `${f}|c|${t.id}`, on = hecho(k), hayTm = t.pasos.some((p) => p.tm), sig = L.find((x, i) => i > n && !hecho(`${f}|c|${x.id}`)) || L.find((x) => x !== t && !hecho(`${f}|c|${x.id}`))
+    const fila = (x, i, c) => `<button class="toca" data-a="visto" data-v="${k}|${c}${i}" aria-pressed="${vistos.has(`${k}|${c}${i}`)}"><i>${c === 'p' ? `<span>${i + 1}</span>` : ''}${TIC}</i><span>${hn(x)}</span></button>`
+    return `<a class="volver" href="#cocina-${f}">‹ ${dow(f)} ${F(f).getDate()}</a>
+    <header class="rec"><span class="img">${ART.prod(t.arte)}</span><div>${L.length > 1 ? `<p class="m">${n + 1} de ${L.length}</p>` : ''}<h1>${h(t.n)}</h1></div></header>
+    <div class="card datos"><p><small>Tiempo</small><b>${t.m} min</b></p><p><small>Cuánto</small><b>${h(t.c)}</b></p><p><small>Para</small><b class="para">${h(t.para)}</b></p></div>
+    ${t.i.length ? `<section><h2>Necesitas</h2><div class="card lista">${t.i.map((x, i) => fila(x, i, 'i')).join('')}</div></section>` : ''}
+    <section><h2>Pasos</h2>${hayTm ? segm('tm', [['1', 'Con Thermomix'], ['', 'Sin Thermomix']], tm ? '1' : '') : ''}<div class="card lista pasos">${t.pasos.map((p, i) => fila(tm && p.tm ? p.tm : p.x, i, 'p')).join('')}</div></section>
+    ${t.v ? `<a class="card vid" href="https://www.youtube.com/watch?v=${encodeURIComponent(t.v.id)}" target="_blank" rel="noopener"><i><svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M8 5.500v13l11-6.500z"/></svg></i><span><b>${t.v.igual ? 'Ver video' : 'Ver video parecido'}</b><small>${h(t.v.n)}, ${h(t.v.por)}</small>${t.v.cambio ? `<small>Cambios nuestros: ${h(t.v.cambio)}.</small>` : ''}</span></a>` : ''}
+    <div class="fin"><button class="b ${on ? 's' : ''}" data-a="termine" data-v="${k}">${on ? 'Marcar como pendiente' : 'Terminé'}</button>${sig ? `<a class="lk" href="#receta-${f}-${sig.id}">${L.indexOf(sig) < n ? 'Te falta' : on ? 'Sigue' : 'Después sigue'}: ${h(sig.n)} ›</a>` : on ? `<a class="lk" href="#cocina-${f}">Ver qué guardar ›</a>` : ''}</div>`
+  },
+  freezer() {
+    const uso = (z) => S.dias.filter((d) => d.fecha >= hoy() && bajas(d).some((b) => b.id === z.id)).map((d) => ({ usa: d.fecha, saca: mas(d.fecha, -bajas(d).find((b) => b.id === z.id).n) }))
+    const Z = S.freezer.map((z) => ({ ...z, u: uso(z) })), hay = Z.filter((z) => z.cantidad > 0).sort((a, b) => (a.u[0]?.saca || '9').localeCompare(b.u[0]?.saca || '9')), por = Z.filter((z) => !z.cantidad && z.u.length && z.entra && z.entra <= mas(ahora(), 1)), b = sacar(hoy())
+    const fila = (z, x) => `<div class="item">${img(z)}<div><b>${h(z.nombre)}</b><small>${x}</small></div>`
+    return `<h1>Cocina</h1>${segCoc('freezer')}${b.length ? `<div class="card aviso2"><b>Sacar esta noche: ${h(lista(b.map((x) => x.x)))}</b><p>Se deja descongelando en el refri.</p></div>` : ''}
+    <section><h2>Lo que hay</h2><div class="card lista">${hay.map((z) => fila(z, `${h(z.unidad)}${z.entra ? ` · entró ${corta(z.entra)}` : ''}${z.u[0] ? `<br>Sacar ${corta(z.u[0].saca)}, para ${corta(z.u[0].usa)}` : ''}`) + `<div class="cont"><button data-a="menos" data-v="${z.id}" aria-label="Quitar uno">−</button><b>${z.cantidad}</b><button data-a="mas" data-v="${z.id}" aria-label="Sumar uno">+</button></div></div>`).join('') || '<p class="m" style="padding:14px 0">Está vacío.</p>'}</div></section>
+    ${por.length ? `<section><h2>Falta congelar</h2><div class="card lista">${por.map((z) => fila(z, `${z.inicial} ${h(z.unidad)}<br>Para ${corta(z.u[0].usa)}`) + `<button class="edit" data-a="congelar" data-v="${z.id}">Ya está</button></div>`).join('')}</div></section>` : ''}
+    <button class="b s" data-a="nuevoFreezer">Agregar otra cosa</button>`
+  },
+  compras() {
+    const v = viajes(); if (!v.some((x) => x.k === viaje)) viaje = elegirViaje(v)
+    const [fecha, tienda] = (viaje || '').split('|'), L = S.compras.filter((c) => c.fecha === fecha && c.tienda === tienda), falta = L.filter((c) => !c.comprado), cats = [...new Set(L.map((c) => P(c.producto).categoria))]
+    return `<div class="top"><h1>${tienda === 'feria' ? 'Feria' : 'Supermercado'}</h1><span class="m">${L.length ? `${L.length - falta.length} de ${L.length} · ${tienda === 'feria' ? 'Papá' : 'Isi'}` : ''}</span></div>
+    ${L.length ? barra('compras', L.length - falta.length, L.length) : ''}
+    <div class="chips">${v.map((x) => `<button data-a="viaje" data-v="${x.k}" aria-pressed="${x.k === viaje}"><b>${x.tienda === 'feria' ? 'Feria' : 'Súper'} ${corta(x.fecha).slice(4)}</b>${x.falta ? 'Faltan ' + x.falta : 'Listo'}</button>`).join('')}</div>
+    ${puede.comprar(tienda) || !fecha ? '' : `<p class="m">Puedes agregar productos. ${tienda === 'feria' ? 'Papá' : 'Isi'} los marca al comprar.</p>`}
+    <div class="fila">${puede.agregar() ? '<button class="b s" data-a="agregar">Agregar</button>' : ''}${falta.length && soy('Isi') ? `<a class="b s" target="_blank" rel="noopener" href="${h(wa(textoLista(fecha, tienda, falta)))}">WhatsApp</a>` : ''}</div>
+    ${cats.map((k) => `<h2>${h(k)}</h2><div class="grid">${L.filter((c) => P(c.producto).categoria === k).map((c) => { const p = P(c.producto); return `<article class="prod ${c.comprado ? 'si' : ''}"><${puede.comprar(tienda) ? `button data-a="comprar" data-v="${c.id}" aria-pressed="${!!c.comprado}"` : 'div'} class="marcar">${img(p)}${puede.comprar(tienda) || c.comprado ? `<span class="tic">${TIC}</span>` : ''}<b>${h(p.nombre)}</b>${p.marca ? `<small>${h(p.marca)}</small>` : ''}<small>${h(c.cantidad)}</small>${c.comprado ? `<small class="ok">Comprado ${corta(c.comprado)}</small>` : c.nota ? `<small>${h(c.nota)}</small>` : ''}</${puede.comprar(tienda) ? 'button' : 'div'}>${puede.editar() ? `<button class="edit" data-a="editar" data-v="${c.id}" aria-label="Editar ${h(p.nombre)}">${p.marca && p.foto ? 'Editar' : 'Marca y foto'}</button>` : ''}</article>` }).join('')}</div>`).join('') || '<div class="card"><p>No hay productos en esta lista.</p></div>'}`
+  },
+  habitos() {
+    const si = (p, f, k) => S.habitos.some((x) => x.persona === p && x.fecha === f && x.habito === k)
+    const [a, z] = rango(), dias = []; for (let f = a; f <= z; f = mas(f, 1)) dias.push(f)
+    const t = modo === 'semana' ? (a === domingo(hoy()) ? 'Esta semana' : `${corta(a).slice(4)} al ${corta(z).slice(4)}`) : `${ML[F(a).getMonth()]} ${F(a).getFullYear()}`.replace(/^./, (c) => c.toUpperCase())
+    const cel = (p, f, x) => `<i style="${si(p, f, x[0]) ? 'background:' + x[3] : ''}"></i>`
+    return `<div class="top"><h1>Hábitos</h1><span class="m">${h(S.yo.nombre)} · hoy</span></div>
+    ${toggles()}
+    ${segm('modo', [['semana', 'Semana'], ['mes', 'Mes']], modo)}
+    <div class="pag"><button data-a="corre" data-v="-1" aria-label="Anterior">‹</button><h2>${t}</h2><button data-a="corre" data-v="1" aria-label="Siguiente" ${z >= hoy() ? 'disabled' : ''}>›</button></div>
+    ${modo === 'semana' ? `<div class="ley">${HAB.map((x) => `<span><i style="background:${x[3]}"></i>${x[2]}</span>`).join('')}</div>` : ''}
+    ${S.personas.map((p) => { const n = (k) => dias.filter((f) => si(p.id, f, k)).length; const tot = HAB.reduce((s, x) => s + n(x[0]), 0)
+      return modo === 'semana' ? `<section class="card per"><div><b>${h(p.nombre)}</b><span class="m">${plural(tot, 'marca', 'marcas')}</span></div><div class="dias" role="img" aria-label="${HAB.map((x) => `${x[2]} ${plural(n(x[0]), 'día', 'días')}`).join(', ')}">${dias.map((f) => `<div class="${f === hoy() ? 'hoy' : ''}">${HAB.map((x) => cel(p.id, f, x)).join('')}${dow(f)[0]}</div>`).join('')}</div></section>`
+        : `<section class="card"><b style="font-size:18px">${h(p.nombre)}</b>${HAB.map((x) => `<div class="mesh"><span>${x[2]}</span><span class="tira" aria-hidden="true">${dias.map((f) => cel(p.id, f, x)).join('')}</span><span>${plural(n(x[0]), 'día', 'días')}</span></div>`).join('')}</section>` }).join('')}`
+  }
+}
+const segCoc = (act) => segm('coc', [['cocina', 'Cocinar', '#cocina'], ['freezer', 'Freezer', '#freezer']], act)
+// Tarjeta grande del día: dibujo, quién, cuánto rato y avance
+const hero = (d, q, ir) => {
+  const L = mias(d, q), n = listas(d, q), yo = q === S.yo.nombre, fin = n === L.length, e = ir ? 'a' : 'div'
+  return `<${e} class="hero ${fin ? 'fin2' : ''}" ${ir ? `href="#cocina-${d.fecha}"` : ''}><div class="pinta">${ART.plato(arteDia(d, q))}${humo}</div><div class="txt"><small>${ir ? `${h(d.hora)} · ${duracion(minutos(d, q))}` : `${dow(d.fecha)} ${F(d.fecha).getDate()} · ${yo ? 'cocinas tú' : 'cocina ' + h(q)} · ${duracion(minutos(d, q))}`}</small><h2>${h(titulo(d))}</h2>${ir ? `<p>${h(lista(L.map((t) => t.n.toLowerCase())).replace(/^./, (c) => c.toUpperCase()))}</p>` : ''}<div class="av">${barra(`${d.fecha}${q}`, n, L.length)}<span>${fin ? 'Todo listo' : `${n} de ${L.length}`}</span></div>${ir ? `<span class="b">${fin ? 'Ver' : n ? 'Seguir cocinando' : 'Empezar'}</span>` : ''}</div></${e}>`
+}
+const otras = (d) => (d.movible && d.fecha >= hoy() ? S.dias.filter((x) => x.movible && x.fecha !== d.fecha && x.fecha >= hoy() && domingo(x.fecha) === domingo(d.fecha)) : [])
+const viajes = () => { const m = {}; S.compras.forEach((c) => { const k = `${c.fecha}|${c.tienda}`; m[k] ??= { k, fecha: c.fecha, tienda: c.tienda, falta: 0 }; if (!c.comprado) m[k].falta++ }); return Object.values(m).filter((x) => x.fecha >= mas(hoy(), -14) && (x.tienda === 'feria' || !soy('Papá'))).sort((a, b) => a.k.localeCompare(b.k)) }
+const elegirViaje = (v) => { const t = soy('Papá') ? 'feria' : 'super', q = v.filter((x) => x.falta); return (q.find((x) => x.tienda === t && x.fecha >= mas(hoy(), -1)) || q.find((x) => x.fecha >= hoy()) || q[0] || v[v.length - 1])?.k || null }
+const rango = () => { if (modo === 'semana') { const a = domingo(corre); return [a, mas(a, 6)] } const d = F(corre); return [iso(new Date(d.getFullYear(), d.getMonth(), 1)), iso(new Date(d.getFullYear(), d.getMonth() + 1, 0))] }
+const textoLista = (f, t, L) => `*${t === 'feria' ? 'Feria' : 'Supermercado'} ${corta(f)}*\n` + L.map((c) => { const p = P(c.producto); return `- ${p.nombre}${p.marca ? ` (${p.marca})` : ''}: ${c.cantidad}` }).join('\n')
+// Ensaladas de una semana con su fecha. En feriado se adelantan al día anterior.
+const ensaladas = (w) => { const G = {}; S.ensaladas.forEach((e) => { let d = S.dias.find((x) => domingo(x.fecha) === w && dow(x.fecha) === e.dia); if (d?.feriado) d = D(mas(d.fecha, -1)) || d; if (d) (G[d.fecha] ??= []).push(e) }); return Object.entries(G).sort((a, b) => a[0].localeCompare(b[0])) }
+const REGLA = 'Lavar, picar, escurrir y guardar en potes tapados. Sin sal, limón, aceite ni palta.'
+const textoEnsaladas = (w) => '*Ensaladas de la semana*\n' + ensaladas(w).map(([f, L]) => `\n*${dow(f)} ${F(f).getDate()}*\n` + L.map((e) => `- ${e.nombre}: ${e.cantidades}. Guardar: ${e.guardar.toLowerCase()}.`).join('\n')).join('\n') + '\n\n' + REGLA
+const textoSemana = (w) => '*Menú de la semana*\n' + S.dias.filter((d) => domingo(d.fecha) === w).map((d) => `\n*${dow(d.fecha)} ${F(d.fecha).getDate()}*\n` + (libre(d.cena) ? 'Libre' : `Almuerzo: ${d.almuerzo}${d.ens_alm ? `. ${enTxt(d.ens_alm)}` : ''}\nCena: ${d.cena}${d.cena_alt ? ' o tostadas' : ''}${d.ens_cena ? `. ${enTxt(d.ens_cena)}` : ''} (${quienCocina(d).toLowerCase().replace(/isi|balti/g, (c) => c[0].toUpperCase() + c.slice(1))})`)).join('\n')
+const hojaEns = (w) => `<div class="hens">${[ensaladas(w).slice(0, 1), ensaladas(w).slice(1)].map((G) => `<div>${G.map(([f, L]) => `<h3>${dow(f)} ${F(f).getDate()}</h3>${L.map((e) => `<p><b>${h(e.nombre)}.</b> ${h(e.cantidades)}. <i>${h(e.guardar)}.</i></p>`).join('')}`).join('')}</div>`).join('')}</div><p class="regla">${REGLA}</p>`
+const enCorta = (e) => enTxt(e).replace(' con cebolla', '').replace('tomate cherry', 'cherry')
+const corto = (t) => t.replace(/(Alb[óo]ndigas|Hamburguesas?|rellenos) de pavo/i, '$1').replace('rellenos y choclo', 'rellenos con choclo').replace('choclo con arroz', 'choclo y arroz').replace('zapallo italiano, champiñones', 'verduras')
+const hojaSemana = (w) => { const L = S.dias.filter((d) => domingo(d.fecha) === w), n = [...new Set(S.dias.map((d) => domingo(d.fecha)))].indexOf(w) + 1, z = L[L.length - 1].fecha
+  return `<article class="hs"><header><h1>Semana ${n}</h1><p>${corta(w).slice(4)} al ${corta(z).slice(4)}</p></header><table><thead><tr><th>Día</th><th>Almuerzo</th><th>Cena</th><th>Cocina</th><th>Sacar del freezer</th></tr></thead><tbody>${L.map((d) => `<tr class="${d.cocina ? 'g' : ''}"><th>${dow(d.fecha)}<b>${F(d.fecha).getDate()}</b></th>${libre(d.cena) ? '<td colspan="3">Libre. Lo que quede en el refri</td>' : `<td>${h(corto(d.almuerzo))}${d.ens_alm ? `<em>${h(enCorta(d.ens_alm))}</em>` : ''}</td><td>${h(corto(d.cena))}${d.ens_cena ? `<em>${h(enCorta(d.ens_cena))}${/^Junta/.test(d.ens_cena.x) ? ' (la arma Papá)' : ''}</em>` : ''}${d.cena_alt ? '<small>O tostadas, cada uno las suyas</small>' : ''}</td><td>${h(wraps(d) ? 'Isi (arroz)' : d.cocina || 'Solo calentar')}</td>`}<td>${h(lista(sacar(d.fecha).map((x) => corto(x.x).replace(' con arroz', '').replace('carne molida de', 'carne de'))).replace('pechuga de pavo y pechuga de pollo', 'pechugas de pavo y pollo').replace(/^./, (c) => c.toUpperCase())) || '—'}</td></tr>`).join('')}</tbody></table><p class="nota">Fondo amarillo: día de cocinar. Del freezer se saca en la noche y se deja en el refri.</p><section><h2>Preparar las ensaladas</h2>${hojaEns(w)}</section></article>` }
+const textoMes = () => '*Menú del mes*' + S.dias.map((d) => `${F(d.fecha).getDay() ? '' : '\n'}\n${dow(d.fecha).slice(0, 3)} ${F(d.fecha).getDate()}: ${libre(d.cena) ? 'libre' : `${d.alm_corto} / ${d.cena_corto}`}`).join('')
+const hojaMes = () => { const D0 = S.dias, W = []; D0.forEach((d, i) => (W[Math.floor(i / 7)] ??= []).push(d)); return `<article class="hs mes"><header><h1>Menú del mes</h1><p>${corta(D0[0].fecha).slice(4)} al ${corta(D0[D0.length - 1].fecha).slice(4)}</p></header><table><thead><tr>${DL.map((x) => `<th>${x}</th>`).join('')}</tr></thead><tbody>${W.map((L) => `<tr>${L.map((d) => `<td class="${d.cocina ? 'g' : ''}"><strong>${F(d.fecha).getDate()}</strong>${libre(d.cena) ? '<p>Libre</p>' : `<p><i>Almuerzo</i>${h(d.alm_corto)}</p><p><i>Cena</i>${h(d.cena_corto)}</p>${d.cocina ? `<small>${wraps(d) ? 'Isi hace arroz' : `Cocina ${h(d.cocina)}`}</small>` : ''}`}</td>`).join('')}</tr>`).join('')}</tbody></table><p class="nota">Fondo amarillo: día de cocinar.</p></article>` }
+const ultima = (id) => S.compras.filter((c) => c.producto === id && c.comprado).map((c) => c.comprado).sort().pop()
+const hace = (f) => { const n = Math.round((F(hoy()) - F(f)) / 864e5); return n <= 0 ? 'hoy' : n === 1 ? 'ayer' : `hace ${n} días` }
+
+const NAV = { inicio: '<path d="M4 11l8-7 8 7v8a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 19zM10 20v-6h4v6"/>', menu: '<rect x="4" y="5" width="16" height="15.500" rx="3"/><path d="M4 10h16M8.500 3v4M15.500 3v4"/>', cocina: '<path d="M5 10h14v7a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3zM2.500 12H5M19 12h2.500M8 7h8M12 7V4.500"/>', compras: '<path d="M4 9.500h16l-1.600 9a2 2 0 0 1-2 1.500H7.600a2 2 0 0 1-2-1.500zM8 9.500L11 4M16 9.500L13 4M10 13v3.500M14 13v3.500"/>', habitos: '<path d="M12 20s-7.500-4.500-7.500-10A4.200 4.200 0 0 1 12 7.500 4.200 4.200 0 0 1 19.500 10c0 5.500-7.500 10-7.500 10z"/>' }
+const quieto = matchMedia('(prefers-reduced-motion:reduce)')
+let antes = '', navDe = ''
+const valores = new Map()
+// Barras y selectores parten de su valor anterior y se deslizan al nuevo
+function deslizar() { const L = main.querySelectorAll('[data-mv]'); L.forEach((e) => { e.style.setProperty('--v', valores.get(e.dataset.mv) ?? (e.classList.contains('seg') ? e.dataset.val : 0)) }); void main.offsetWidth; L.forEach((e) => { e.classList.add('mueve'); e.style.setProperty('--v', e.dataset.val); valores.set(e.dataset.mv, e.dataset.val) }) }
+function fiesta(x, y, n = 18) {
+  if (quieto.matches) return
+  for (let i = 0; i < n; i++) { const e = document.createElement('i'), a = (i / n) * 6.283 + Math.random() * 0.4, r = 50 + Math.random() * 70; e.className = 'papel'; e.style.cssText = `left:${x}px;top:${y}px;background:${['#2454D6', '#7DB8F7', '#23805A', '#FFC94D', '#F28A6A'][i % 5]}`; document.body.append(e); e.animate([{ transform: 'translate(-50%,-50%) scale(.4)', opacity: 1 }, { transform: `translate(${Math.cos(a) * r}px,${Math.sin(a) * r}px) rotate(${a * 90}deg)`, opacity: 1, offset: 0.55, easing: 'ease-in' }, { transform: `translate(${Math.cos(a) * r * 1.1}px,${Math.sin(a) * r + 70}px) rotate(${a * 200}deg) scale(.7)`, opacity: 0 }], { duration: 950, easing: 'cubic-bezier(.15,.7,.3,1)' }).onfinish = () => e.remove() }
+}
+function pinta() {
+  if (!S) return
+  if (ultimoHoy !== hoy()) { if (corre === ultimoHoy) corre = hoy(); ultimoHoy = hoy() }
+  const v = location.hash.slice(1) || 'inicio', [k0, ...res] = v.split('-'), padre = { dia: 'menu', freezer: 'cocina', receta: 'cocina' }, k = Object.hasOwn(V, k0) && vistas().some((x) => x[0] === (padre[k0] || k0)) ? k0 : 'inicio', act = padre[k] || k
+  const cx = $('.chips')?.scrollLeft, foco = main.contains(document.activeElement) && document.activeElement.dataset, mismo = antes.split('-')[0] === 'cocina' && k === 'cocina'
+  main.innerHTML = V[k](res.join('-')); main.className = ''
+  const c = $('.chips'); if (c) { if (cx != null && antes === v) c.scrollLeft = cx; else { const s = $('[aria-pressed=true]', c); if (s) c.scrollLeft = s.offsetLeft - 20 } }
+  if (navDe !== S.yo.nombre) { navDe = S.yo.nombre; $('div', nav).innerHTML = vistas().map((x) => `<a href="#${x[0]}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NAV[x[0]]}</svg>${x[1]}</a>`).join('') }
+  nav.hidden = false; nav.querySelectorAll('a').forEach((a) => (a.hash === '#' + act ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')))
+  if (antes !== v) { void main.offsetWidth; main.className = mismo ? 'cambia' : 'entra'; if (!mismo) scrollTo(0, 0) }
+  else if (foco?.a) main.querySelector(`[data-a="${foco.a}"][data-v="${CSS.escape(foco.v ?? '')}"]`)?.focus({ preventScroll: true })
+  deslizar()
+  if (tocado) { main.querySelectorAll(`[data-v="${CSS.escape(tocado)}"][aria-pressed=true]`).forEach((e) => e.classList.add('pop')); tocado = null }
+  antes = v
+}
+async function cargar(todo) {
+  if (todo || !S) S = { ...(await datos.todo()), habitos: S?.habitos || [] }
+  const [a, z] = rango(), i = a < domingo(hoy()) ? a : domingo(hoy()), f = z > hoy() ? z : hoy()
+  S.habitos = await datos.habitos(i, f); habRango = a + z; pinta()
+}
+
+const abrir = (t, x) => { dlg.innerHTML = `<div><div class="top" style="align-items:center"><h2>${t}</h2><button class="cerrar" data-a="cerrar" aria-label="Cerrar">×</button></div>${x}</div>`; if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0 }
+const campo = (n, t, v = '', x = '') => `<label>${t}<input name="${n}" value="${h(v)}" ${x}></label>`
+function buscar(q = '') {
+  const tienda = viaje?.split('|')[1] || 'super', f = $('[name=para]', dlg)?.value, nn = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  $('#res').innerHTML = S.productos.filter((p) => nn(p.nombre + ' ' + p.marca).includes(nn(q)) && (q || p.tienda === tienda)).sort((a, b) => a.nombre.localeCompare(b.nombre)).map((p) => {
+    const u = ultima(p.id), ya = S.compras.some((c) => c.producto === p.id && !c.comprado && c.fecha === f && c.tienda === tienda), rec = u && F(hoy()) - F(u) < 14 * 864e5
+    return `<button class="item" data-a="${rec ? 'confirmar' : 'poner'}" data-v="${p.id}" ${ya ? 'disabled' : ''}>${img(p)}<div><b>${h(p.nombre)}</b><small class="${rec ? 'al' : ''}">${ya ? 'Ya está en esta lista' : u ? 'Comprado ' + hace(u) : h(p.marca || p.categoria)}</small></div><span class="edit" style="display:grid;place-items:center">${ya ? '' : 'Agregar'}</span></button>`
+  }).join('') || '<p class="m" style="padding:12px 0">No está en el catálogo. Créalo con el botón de abajo.</p>'
+}
+async function achicar(file) {
+  const b = await createImageBitmap(file), k = Math.min(1, 700 / Math.max(b.width, b.height)), c = document.createElement('canvas'); c.width = b.width * k; c.height = b.height * k
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(b, 0, 0, c.width, c.height)
+  return new Promise((ok, no) => c.toBlob((x) => (x ? ok(x) : no(new Error('foto'))), 'image/jpeg', 0.82))
+}
+const poner = (id, cant) => { const [fv, tienda] = (viaje || `${hoy()}|super`).split('|'), fecha = $('[name=para]', dlg)?.value || fv; viaje = `${fecha}|${tienda}`; dlg.close(); const ult = S.compras.filter((c) => c.producto === id).pop(); return guardar(null, async () => { S.compras.push(await datos.agrega('compras', { producto: id, fecha, tienda, cantidad: cant ?? ult?.cantidad ?? '1' })); pinta() }, 'Agregado a la lista') }
+
+const A = {
+  semana: (v) => { semana = v; pinta() }, plano: (v) => { plano = v; pinta() }, parte: (v) => { parte = v; pinta() },
+  hecho: (k) => { const x = { clave: k, fecha: k.split('|')[0], por: S.yo.nombre }, on = !hecho(k); tocado = k; const p = guardar(() => (S.hechos = on ? [...S.hechos, x] : S.hechos.filter((y) => y.clave !== k)), () => datos.hecho(x, on)); if (on) celebra(k); return p },
+  visto: (k, b) => { const on = !vistos.has(k); on ? vistos.add(k) : vistos.delete(k); b.setAttribute('aria-pressed', on); b.classList.toggle('pop', on) },
+  termine: (k) => { const on = !hecho(k), f = k.split('|')[0]; A.hecho(k); if (!on) return; const d = D(f), t = R(d.receta).tandas.find((x) => x.id === k.split('|')[2]), L = mias(d, t.q || d.cocina), s = L.find((x) => !hecho(`${f}|c|${x.id}`)); avisar(s ? `Listo. Sigue: ${s.n}` : 'Terminaste de cocinar'); setTimeout(() => { if (location.hash.startsWith(`#receta-${f}-${t.id}`)) location.hash = s ? `receta-${f}-${s.id}` : `cocina-${f}` }, quieto.matches ? 0 : 750) },
+  viaje: (v) => { viaje = v; pinta() }, tm: (v) => { tm = !!v; pinta() },
+  quien: async (v) => { if (datos.demo && v) { datos.persona(v); location.hash = 'inicio'; await inicio() } else entrar(v) },
+  cerrar: () => dlg.close(), salir: async () => { await datos.salir().catch(() => {}); S = null; antes = ''; try { localStorage.removeItem('quien') } catch {} entrar() },
+  modo: (v) => { modo = v; corre = hoy(); cargar() }, corre: (v) => { const d = F(corre); if (modo === 'semana') corre = mas(corre, 7 * v); else corre = iso(new Date(d.getFullYear(), d.getMonth() + +v, 1)); if (corre > hoy()) corre = hoy(); cargar().catch(() => avisar('Sin conexión')) },
+  habito: (k) => { const x = { persona: S.yo.id, fecha: hoy(), habito: k }, i = S.habitos.findIndex((y) => y.persona === x.persona && y.fecha === x.fecha && y.habito === k), on = i < 0; tocado = k; if (on && HAB.every((y) => y[0] === k || S.habitos.some((z) => z.persona === x.persona && z.fecha === x.fecha && z.habito === y[0]))) fiesta(innerWidth / 2, innerHeight * 0.45, 30); guardar(() => (on ? S.habitos.push(x) : S.habitos.splice(i, 1)), () => datos.habito(x, on)) },
+  comprar: (v) => { const c = S.compras.find((x) => x.id == v), n = c.comprado ? { comprado: null, por: null } : { comprado: hoy(), por: S.yo.nombre }; tocado = v; guardar(() => Object.assign(c, n), () => datos.cambia('compras', c.id, n)) },
+  cambiar: (v) => { const d = D(v); abrir(`Cambiar la cena del ${dow(v).toLowerCase()}`, `<p class="m">${h(d.cena)}. ¿Por cuál la cambias?</p><div class="lista">${otras(d).map((o) => `<button class="item" data-a="swap" data-v="${v}|${o.fecha}"><div></div><div><b>${h(o.cena)}</b><small>${corta(o.fecha)} · ${o.minutos} min · cocina ${h(o.cocina)}</small></div></button>`).join('')}</div><p class="m">Quien cocina cada plato se cambia junto con él. El aviso para sacar del freezer se ajusta solo.</p>`) },
+  swap: (v) => { const [a, b] = v.split('|'), x = D(a), y = D(b); dlg.close(); guardar(() => { for (const k of ['cena', 'cena_corto', 'cena_alt', 'cena_kcal', 'cena_prot', 'receta', 'minutos', 'cocina', 'baja']) [x[k], y[k]] = [y[k], x[k]] }, () => datos.cenas(a, b), 'Cenas cambiadas') },
+  editar: (v) => { const c = S.compras.find((x) => x.id == v), p = P(c.producto); abrir(h(p.nombre), `<form data-f="editar" data-v="${c.id}" style="display:grid;gap:14px"><div style="display:grid;place-items:center">${img(p)}</div>${campo('marca', 'Marca', p.marca, 'placeholder="La que compran en la casa"')}${campo('cantidad', 'Cantidad', c.cantidad)}${campo('nota', 'Nota', c.nota)}<label>Foto de referencia<input type="file" name="foto" accept="image/*"></label><button class="b">Guardar</button><button type="button" class="b r" data-a="quitar" data-v="${c.id}">Quitar de esta lista</button></form>`) },
+  quitar: (v) => { dlg.close(); guardar(() => (S.compras = S.compras.filter((x) => x.id != v)), () => datos.borra('compras', +v), 'Quitado de la lista') },
+  agregar: () => { const f = viaje?.split('|')[0]; abrir('Agregar a la lista', `${campo('para', 'Para el día', f && f >= hoy() ? f : hoy(), 'type="date" required')}${campo('q', 'Buscar', '', 'type="search" placeholder="Huevos, salmón..." autocomplete="off"')}<div id="res" class="lista"></div><button class="b s" data-a="crear">Crear producto nuevo</button>`); buscar() },
+  confirmar: (v) => { const p = P(+v), f = $('[name=para]', dlg).value; abrir('Lo compraron hace poco', `<p>${h(p.nombre)}: comprado ${hace(ultima(+v))}. ¿Lo agrego igual?</p><input type="hidden" name="para" value="${h(f)}"><div class="fila"><button class="b s" data-a="cerrar">No</button><button class="b" data-a="poner" data-v="${v}">Agregar igual</button></div>`) },
+  poner: (v) => poner(+v),
+  crear: () => { const f = $('[name=para]', dlg).value, q = $('[name=q]', dlg).value; abrir('Producto nuevo', `<form data-f="crear" style="display:grid;gap:14px"><input type="hidden" name="para" value="${h(f)}">${campo('nombre', 'Producto', q, 'required')}${campo('marca', 'Marca')}${campo('cantidad', 'Cantidad', '1', 'required')}<label>Foto de referencia<input type="file" name="foto" accept="image/*"></label><button class="b">Crear y agregar</button></form>`) },
+  menos: (v) => sumar(v, -1), mas: (v) => sumar(v, 1),
+  congelar: (v) => { const z = S.freezer.find((x) => x.id == v), n = { cantidad: z.inicial, entra: hoy() }; guardar(() => Object.assign(z, n), () => datos.cambia('freezer', z.id, n), 'Guardado en el freezer') },
+  nuevoFreezer: () => abrir('Agregar al freezer', `<form data-f="freezer" style="display:grid;gap:14px">${campo('nombre', 'Qué es', '', 'required')}${campo('cantidad', 'Cuántos', '1', 'type="number" min="1" max="99" inputmode="numeric" required')}${campo('unidad', 'Unidad', 'porciones', 'required')}<button class="b">Guardar</button></form>`),
+  imprimir: (v) => { $('.hoja').innerHTML = v === 'mes' ? hojaMes() : v === 'semana' ? hojaSemana(semana) : `<article class="hs solo"><header><h1>Ensaladas de la semana</h1></header><section>${hojaEns(semana)}</section></article>`; datos.demo ? avisar('En la web real se abre la impresora') : print() },
+  avisos: async () => {
+    if (datos.demo) return avisar('En la web real, aquí se activan los avisos')
+    if (!('PushManager' in window)) return abrir('Primero, agrégala a tu inicio', '<ol style="margin:0;padding-left:22px;line-height:1.8"><li>Abre esta página en Safari.</li><li>Toca Compartir.</li><li>Toca "Agregar a inicio".</li><li>Ábrela desde el ícono nuevo y vuelve a tocar "Activar avisos".</li></ol><p class="m">Necesitas iOS 16.4 o más nuevo.</p>')
+    try {
+      if ((await Notification.requestPermission()) !== 'granted') return avisar('Los avisos quedaron bloqueados. Actívalos en Ajustes > Notificaciones.')
+      const k = await datos.llave(); if (!k) return avisar('Los avisos aún no están instalados en Supabase.')
+      const b = Uint8Array.from(atob(k.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0)), sw = await navigator.serviceWorker.ready
+      const s = (await sw.pushManager.getSubscription()) || (await sw.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b }))
+      await datos.celular(s.toJSON()); avisosOn = true; pinta(); avisar('Avisos activados en este celular')
+    } catch (e) { console.error(e); avisar('No se pudieron activar los avisos. Prueba de nuevo.') }
+  }
+}
+// Papelitos cuando se completa todo lo del día
+function celebra(k) { const [f, t, id] = k.split('|'), d = D(f); if (!d) return; if (t === 'c') { const x = R(d.receta).tandas.find((y) => y.id === id), q = x.q || d.cocina; if (d.cocina && listas(d, q) < mias(d, q).length) return } else if (tareas(f).some((x) => x.q === S.yo.nombre && (x.coc ? !x.fin : !hecho(x.k)))) return; fiesta(innerWidth / 2, innerHeight * 0.4, 30) }
+const sumar = (v, n) => { const z = S.freezer.find((x) => x.id == v), c = Math.max(0, z.cantidad + n); guardar(() => (z.cantidad = c), () => datos.cambia('freezer', z.id, { cantidad: c })) }
+const FORM = {
+  editar: async (f, v) => { const c = S.compras.find((x) => x.id == v), p = P(c.producto), n = { cantidad: f.cantidad.value.trim(), nota: f.nota.value.trim() }, m = { marca: f.marca.value.trim() }; await foto(f, m); await datos.cambia('productos', p.id, m); await datos.cambia('compras', c.id, n); Object.assign(p, m); Object.assign(c, n); await urls(m, p) },
+  crear: async (f) => { const t = viaje?.split('|')[1] || 'super', n = { nombre: f.nombre.value.trim(), marca: f.marca.value.trim(), tienda: t, categoria: 'Otros' }; await foto(f, n); const p = await datos.agrega('productos', n); S.productos.push(p); await urls(n, p); await poner(p.id, f.cantidad.value.trim()) },
+  freezer: async (f) => { const n = +f.cantidad.value; S.freezer.push(await datos.agrega('freezer', { nombre: f.nombre.value.trim(), cantidad: n, inicial: n, unidad: f.unidad.value.trim(), entra: hoy() })) }
+}
+const foto = async (f, n) => { const a = f.foto.files[0]; if (a) n.foto = await datos.sube(await achicar(a)) }
+const urls = async (n, p) => { if (n.foto) p.url = await datos.url(n.foto) }
+
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (b) A[b.dataset.a](b.dataset.v, b); else if (e.target === dlg) dlg.close() })
+document.addEventListener('input', (e) => { if (e.target.name === 'q') buscar(e.target.value); if (e.target.name === 'para' && $('#res')) buscar($('[name=q]', dlg).value) })
+document.addEventListener('submit', async (e) => {
+  e.preventDefault(); const f = e.target, b = $('.b', f); b.disabled = true
+  if (f.dataset.f === 'entrar') { try { await datos.entrar(f.usuario.value, f.clave.value); try { localStorage.quien = f.usuario.value } catch {} history.replaceState(null, '', '#inicio'); antes = ''; await inicio() } catch (x) { console.error(x); $('.err').textContent = x.message === 'casa' ? 'Esta persona no está en la lista de la casa.' : /fetch|network/i.test(x.message) ? 'Sin conexión. Prueba de nuevo.' : /rate|429/i.test(x.message + x.status) ? 'Muchos intentos. Espera unos minutos.' : 'Esa no es tu clave. Prueba de nuevo.' } b.disabled = false; return }
+  try { await FORM[f.dataset.f](f, f.dataset.v); dlg.close(); pinta(); avisar('Guardado') } catch (x) { console.error(x); b.disabled = false; $('.err', f)?.remove(); b.insertAdjacentHTML('beforebegin', '<p class="err">No se guardó. Revisa tu conexión y prueba de nuevo.</p>') }
+})
+addEventListener('hashchange', pinta)
+let espera; const refresca = () => { clearTimeout(espera); espera = setTimeout(() => S && cargar(true).catch(() => {}), 400) }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refresca() })
+
+const previo = () => { try { return localStorage.quien } catch {} }
+function entrar(q) {
+  dlg.open && dlg.close(); nav.hidden = true; main.className = 'entrar entra'
+  main.innerHTML = q ? `<button class="volver" data-a="quien" data-v="">‹ No soy ${h(q)}</button><h1>Hola, ${h(q)}</h1><p class="m">Pon tu clave. Este celular la recuerda, así que es solo una vez.</p><form data-f="entrar" class="card" style="display:grid;gap:14px"><input type="text" name="usuario" autocomplete="username" value="${h(q)}" hidden><label>Tu clave<input type="password" name="clave" autocomplete="current-password" required></label><p class="err" role="alert"></p><button class="b">Entrar</button></form>`
+    : `<h1>¿Quién eres?</h1><p class="m">La app se arma con lo que te toca a ti.</p><div class="quien">${datos.quienes.map((n) => `<button class="card" data-a="quien" data-v="${n}"><span>${n[0]}</span><b>${n}</b></button>`).join('')}</div>`
+  if (q) $('[name=clave]').focus()
+}
+async function inicio() {
+  viaje = null; semana = null; parte = ''; vistos.clear(); valores.clear(); S = null; await cargar(true); tm = S.yo.nombre !== 'Balti';  datos.alCambiar(refresca)
+  if (datos.demo) avisosOn = false
+  else { const s = 'serviceWorker' in navigator && 'PushManager' in window && (await Promise.race([navigator.serviceWorker.ready, new Promise((r) => setTimeout(r, 2500))])); const u = s && (await s.pushManager.getSubscription()); if (u && Notification.permission === 'granted') { avisosOn = true; datos.celular(u.toJSON()).catch(() => (avisosOn = false)) } else avisosOn = false }
+  pinta()
+}
+;(async () => {
+  if (!datos.demo && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(console.error)
+  if (!datos.listo) { main.className = 'entrar'; main.innerHTML = '<h1>Falta conectar la web</h1><p class="m">Completa config.js con los dos datos de Supabase.</p>'; return }
+  try { if (await datos.sesion()) await inicio(); else entrar(previo()) } catch (e) { console.error(e); if (e.message === 'casa') { await datos.salir(); entrar() } else { main.innerHTML = '<h1>Sin conexión</h1><p class="m">No pude cargar los datos.</p><button class="b" onclick="location.reload()">Probar de nuevo</button>' } }
+})()
+}
