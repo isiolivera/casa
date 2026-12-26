@@ -8,17 +8,38 @@ const F = (s) => { const [a, m, d] = s.split('-'); return new Date(+a, m - 1, +d
 const mas = (s, n) => { const d = F(s); d.setDate(d.getDate() + n); return iso(d) }
 const hoy = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Santiago', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()) // siempre hora de Chile
 // Qué puede hacer cada uno (los mismos permisos están en la base)
-const soy = (...n) => n.includes(S.yo.nombre), puede = { agregar: () => soy('Isi', 'Balti'), editar: () => soy('Isi'), comprar: (t) => soy('Isi') || (soy('Papá') && t === 'feria') }
-const VISTAS = { Papá: [['inicio', 'Inicio'], ['menu', 'Menú'], ['compras', 'Feria'], ['fotos', 'Fotos'], ['habitos', 'Hábitos']], Cote: [['inicio', 'Inicio'], ['fotos', 'Fotos'], ['habitos', 'Hábitos']], todos: [['inicio', 'Inicio'], ['menu', 'Menú'], ['cocina', 'Cocina'], ['compras', 'Compras'], ['fotos', 'Fotos'], ['habitos', 'Hábitos']] }
-const vistas = () => VISTAS[S.yo.nombre] || VISTAS.todos
+const soy = (...n) => n.includes(S.yo.nombre), puede = { agregar: () => soy('Isi'), editar: () => soy('Isi'), comprar: (t) => soy('Isi') || (soy('Papá') && t === 'feria') }
+// Fotos va siempre al centro de la barra. Si quedan pares, se suma Ajustes a la derecha
+const VISTAS = { Papá: ['inicio', 'menu', 'fotos', 'compras', 'habitos'], Cote: ['inicio', 'fotos', 'habitos'], Balti: ['inicio', 'menu', 'fotos', 'cocina', 'habitos'], Isi: ['inicio', 'menu', 'cocina', 'fotos', 'compras', 'habitos', 'ajustes'] }
+const NOMBRES = { inicio: 'Inicio', menu: 'Menú', cocina: 'Cocina', fotos: 'Fotos', compras: 'Compras', habitos: 'Hábitos', ajustes: 'Ajustes' }
+const vistas = () => (VISTAS[S.yo.nombre] || VISTAS.Cote).map((k) => [k, k === 'compras' && soy('Papá') ? 'Feria' : NOMBRES[k]])
 const domingo = (s) => mas(s, -F(s).getDay())
 const DL = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'], ML = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
 const dow = (s) => DL[F(s).getDay()], corta = (s) => `${dow(s).slice(0, 3).toLowerCase()} ${F(s).getDate()} ${ML[F(s).getMonth()].slice(0, 3)}`
 const plural = (n, a, b) => `${n} ${n === 1 ? a : b}`
-const HAB = [['deporte', 'Hice deporte', 'Deporte', 'var(--az)', '#fff', '<path d="M4 9v6M7 6.5v11M17 6.5v11M20 9v6M7 12h10"/>'], ['sano', 'Comí sano', 'Sano', '#23805A', '#fff', '<path d="M12 8c-3-2.500-7-1-7 4 0 4.500 3 8.500 5 8.500 1 0 1.200-.500 2-.500s1 .500 2 .500c2 0 5-4 5-8.500 0-5-4-6.500-7-4zM12 8c0-2 1-4 3-4.500"/>'], ['agua', 'Tomé agua', 'Agua', '#7DB8F7', '#13213F', '<path d="M12 3.500c3.500 4.200 6 7.200 6 10.500a6 6 0 0 1-12 0c0-3.300 2.500-6.300 6-10.500z"/>']]
-const EST = ['estiramiento', 'Me estiré', 'Estiramiento', '#F5B041', '#2B2118', '<circle cx="12" cy="4.800" r="1.900"/><path d="M12 8.500v6M12 10c-3 0-5-1.500-6-4M12 10c3 0 5-1.500 6-4M12 14.500l-4 6M12 14.500l4 6"/>']
-const habDe = (n) => (n === 'Cote' && soy('Cote') ? [...HAB, EST] : HAB) // el estiramiento lo ve solo Cote
-const ROSA = ['Isi', 'Cote'], tema = (n) => { document.documentElement.classList.toggle('rosa', ROSA.includes(n)); document.querySelector('meta[name=theme-color]')?.setAttribute('content', ROSA.includes(n) ? '#FCF1F4' : '#EDF2FA') }
+const HAB = [['deporte', 'Hice deporte', 'Deporte', '#2454D6', '#fff', '<path d="M4 9v6M7 6.5v11M17 6.5v11M20 9v6M7 12h10"/>'], ['sano', 'Comí sano', 'Sano', '#23805A', '#fff', '<path d="M12 8c-3-2.500-7-1-7 4 0 4.500 3 8.500 5 8.500 1 0 1.200-.500 2-.500s1 .500 2 .500c2 0 5-4 5-8.500 0-5-4-6.500-7-4zM12 8c0-2 1-4 3-4.500"/>'], ['agua', 'Tomé agua', 'Agua', '#7DB8F7', '#13213F', '<path d="M12 3.500c3.500 4.200 6 7.200 6 10.500a6 6 0 0 1-12 0c0-3.300 2.500-6.300 6-10.500z"/>']]
+// Hábitos personales: cada uno ve solo los suyos. El dibujo sale del nombre
+const DIB = [[/estir|yoga|elong/i, '<circle cx="12" cy="4.800" r="1.900"/><path d="M12 8.500v6M12 10c-3 0-5-1.500-6-4M12 10c3 0 5-1.500 6-4M12 14.500l-4 6M12 14.500l4 6"/>'], [/le[ei]r|lectura|estudi|libro/i, '<path d="M12 6.500c-2-1.500-5-2-8-1.500v13c3-.500 6 0 8 1.500 2-1.500 5-2 8-1.500V5c-3-.500-6 0-8 1.500zM12 6.500v13"/>'], [/dorm|sueñ|acost/i, '<path d="M19.500 14.500A8 8 0 0 1 9.500 4.500a8 8 0 1 0 10 10z"/>'], [/./, '<path d="M12 4l2.400 5 5.600.700-4.100 3.800 1.100 5.500-5-2.800-5 2.800 1.100-5.500L4 9.700 9.600 9z"/>']]
+const TONOS = [['#F5B041', '#2B2118'], ['#1F9E9A', '#fff'], ['#E4704F', '#fff'], ['#8A9A3B', '#fff'], ['#D77A9B', '#2B1420'], ['#8C6A4F', '#fff']]
+const propios = () => (S.habitos_propios || []).map((x, i) => ['p' + x.id, x.nombre, x.nombre, ...TONOS[i % TONOS.length], DIB.find((y) => y[0].test(x.nombre))[1]])
+const habDe = (id) => (id === S.yo.id ? [...HAB, ...propios()] : HAB)
+// Color de cada uno: de un solo color salen todos los tonos de la pantalla
+// nombre, color y el tono compañero para el botón de Fotos
+const COLORES = [['Azul', '#1F5BFF', '#12B5FF'], ['Celeste', '#0AA8FA', '#1F5BFF'], ['Turquesa', '#00C2C7', '#0A8FF5'], ['Menta', '#1FD6A0', '#00A9B8'], ['Verde', '#19BF56', '#A8DE1A'], ['Lima', '#9BDB17', '#19BF56'], ['Amarillo', '#FFC917', '#FF8A00'], ['Naranjo', '#FF8112', '#FFC21A'], ['Coral', '#FF6B57', '#FFA63D', '#E8341F'], ['Rojo', '#F01F36', '#FF7A59'], ['Rosado', '#F21C74', '#FF7AB8'], ['Rosa claro', '#FF7AB8', '#F21C74', '#E0176A']]
+const luz = (x) => [1, 3, 5].map((i) => parseInt(x.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((t, v, i) => t + v * [0.2126, 0.7152, 0.0722][i], 0)
+const contraste = (a, b) => { const x = luz(a), y = luz(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05) }
+const encima = (a, min = 4) => (contraste(a, '#ffffff') >= min ? '#ffffff' : '#1B1B22') // letra que se lee sobre ese color
+const guardado = (n) => { try { return localStorage['color-' + n] } catch {} }
+const valido = (x) => (COLORES.some((y) => y[1] === x) ? x : null)
+const colorDe = (n) => valido(S?.personas.find((p) => p.nombre === n)?.color) || valido(guardado(n)) || (['Isi', 'Cote'].includes(n) ? '#F21C74' : '#1F5BFF')
+const mezcla = (a, b, k) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * k + parseInt(b.slice(i, i + 2), 16) * (1 - k)).toString(16).padStart(2, '0')).join('')
+const tema = (n) => {
+  const a = n ? colorDe(n) : '#1F5BFF', w = '#ffffff', r = document.documentElement.style, bg = mezcla(a, w, 0.08), ti = mezcla(a, w, 0.17), [, , fo, letra = a] = COLORES.find((x) => x[1] === a)
+  let tx = letra; for (let k = 0.95; contraste(tx, ti) < 4.6; k -= 0.05) tx = mezcla(letra, '#101018', k) // el mismo color, más oscuro, para las letras
+  for (const [k, v] of Object.entries({ az: a, on: encima(a), tx, bg, lin: mezcla(a, w, 0.14), ce: mezcla(a, w, 0.25), ti, t2: mezcla(a, w, 0.13), bo: mezcla(a, w, 0.33), se: mezcla(a, w, 0.2), ag: mezcla(a, w, 0.6), h1: mezcla(a, w, 0.4), h2: mezcla(a, w, 0.75), so: a + '99', ci: mezcla(a, '#7F8592', 0.25), ink: mezcla(a, '#14161D', 0.12), mut: mezcla(a, '#50555F', 0.12), fo, fon: encima(fo, 2.6) })) r.setProperty('--' + k, v)
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', bg)
+  if (n && S) try { localStorage['color-' + n] = a } catch {}
+}
 const TIC = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.500l5.500 5.500L20 6.500"/></svg>'
 const ahora = () => hoy()
 let S = null, semana = null, parte = '', vistos = new Set(), tocado = null, viaje = null, tm = true, modo = 'semana', plano = 'semana', corre = hoy(), ultimoHoy = hoy(), habRango = '', avisosOn = null, reloj
@@ -120,12 +141,13 @@ function almuerzoDe(q, d) {
 const altTxt = (d) => (d.cena_alt ? `<small class="alt">${h(d.cena_alt)}</small>` : '')
 const enTxt = (e) => (e ? `Ensalada: ${typeof e === 'string' ? e.toLowerCase() : e.n.toLowerCase()}` : '')
 const comida = (t, x, s, m, f, e, alt = '') => { if (soy('Papá')) m = ''; return `<a class="comida" href="#dia-${f}"><span class="mini">${platoDe(x)}</span><span><small>${t}</small><b>${h(x)}</b>${e ? `<small class="en">${h(enTxt(e))}</small>` : ''}${alt}<small>${s ? h(s) : ''}${s && m ? '<br>' : ''}${m}</small></span></a>` }
-const toggles = (chico) => { const mio = (k) => S.habitos.some((x) => x.persona === S.yo.id && x.fecha === hoy() && x.habito === k); const L = habDe(S.yo.nombre); return `<div class="hab ${chico ? 'ch' : ''} ${L.length > 3 ? 'cuatro' : ''}">${L.map((x) => `<button data-a="habito" data-v="${x[0]}" aria-pressed="${mio(x[0])}" style="--c:${x[3]};--t:${x[4]}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${x[5]}</svg>${x[1]}${chico ? '' : `<small>${mio(x[0]) ? 'Listo' : 'Marcar'}</small>`}</button>`).join('')}</div>` }
+const toggles = (chico) => { const mio = (k) => S.habitos.some((x) => x.persona === S.yo.id && x.fecha === hoy() && x.habito === k); const L = habDe(S.yo.id); return `<div class="hab ${chico ? 'ch' : ''} ${L.length === 4 ? 'cuatro' : ''}">${L.map((x) => `<button data-a="habito" data-v="${x[0]}" aria-pressed="${mio(x[0])}" style="--c:${x[3]};--t:${x[4]}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${x[5]}</svg><span>${h(x[1])}</span>${chico ? '' : `<small>${mio(x[0]) ? 'Listo' : 'Marcar'}</small>`}</button>`).join('')}</div>` }
 
+const saludo = (f) => `<header class="saludo"><div><p class="m">${dow(f)} ${F(f).getDate()} de ${ML[F(f).getMonth()]}</p><h1>Hola, ${h(S.yo.nombre)}</h1></div><a href="#ajustes" aria-label="Ajustes">${ico(NAV.ajustes)}</a></header>`
 const activar = () => (avisosOn === false ? `<button class="card activar" data-a="avisos"><span><b>Activa tus avisos</b><small>${soy('Cote') ? 'Te avisa cuando alguien comparte su comida' : 'En este celular te llega solo lo tuyo'}</small></span><span class="ir">Activar</span></button>` : '')
 // Fotos de comida: quién, cuándo, qué era y los comentarios
 const per = (id) => S.personas.find((p) => p.id === id) || { nombre: '' }
-const cara = (n) => `<i class="cara ${ROSA.includes(n) ? 'ro' : ''}" aria-hidden="true">${h(n[0] || '')}</i>`
+const cara = (n) => `<i class="cara" style="background:${colorDe(n)};color:${encima(colorDe(n))}" aria-hidden="true">${h(n[0] || '')}</i>`
 const enChile = (t, o) => new Intl.DateTimeFormat(o.hour ? 'es-CL' : 'en-CA', { timeZone: 'America/Santiago', ...o }).format(new Date(t))
 const cuando = (t) => { const f = enChile(t, { year: 'numeric', month: '2-digit', day: '2-digit' }), a = enChile(t, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }); return `${f === hoy() ? 'Hoy' : f === mas(hoy(), -1) ? 'Ayer' : corta(f).replace(/^./, (x) => x.toUpperCase())}, ${a}` }
 const comentariosDe = (id) => S.comentarios.filter((x) => x.comida === id)
@@ -136,12 +158,12 @@ const ultimas = () => `<section><h2>Lo último que compartieron</h2>${S.comidas.
 const V = {
   inicio() {
     const f = ahora(), d = D(f), yo = S.yo.nombre, T = tareas(f), papa = soy('Papá'), mias_ = T.filter((x) => x.q === yo && !x.coc), coc = T.find((x) => x.q === yo && x.coc), prox = papa && viajes().find((x) => x.fecha > f && x.falta), al = almuerzoDe(yo, d), prim = S.dias[0]?.fecha
-    if (soy('Cote')) return `<header><p class="m">${dow(f)} ${F(f).getDate()} de ${ML[F(f).getMonth()]}</p><h1>Hola, Cote</h1></header>
+    if (soy('Cote')) return `${saludo(f)}
     ${activar()}
     <section><h2>Tus hábitos de hoy</h2>${toggles(true)}</section>
     ${ultimas()}
     <button class="edit" style="justify-self:center" data-a="salir">Cambiar de persona</button>`
-    return `<header><p class="m">${dow(f)} ${F(f).getDate()} de ${ML[F(f).getMonth()]}</p><h1>Hola, ${h(yo)}</h1></header>
+    return `${saludo(f)}
     ${activar()}
     <section><h2>Lo que te toca hoy</h2>${coc ? hero(d, yo, true) : ''}${mias_.length ? `<div class="card lista">${mias_.map((x) => `<div class="tar ${hecho(x.k) ? 'si' : ''}">${check(x.k, x.x)}<div><b>${h(x.x)}</b>${x.s ? `<small>${h(x.s)}</small>` : ''}${x.l ? `<a class="lk" href="${x.l}" ${x.v ? `data-a="viaje" data-v="${x.v}"` : ''}>Ver la lista</a>` : ''}</div><span class="m">${h(x.h || '')}</span></div>`).join('')}</div>` : coc ? '' : `<div class="card"><b>Hoy no te toca nada</b>${prox ? `<small>La próxima feria es el ${dow(prox.fecha).toLowerCase()} ${F(prox.fecha).getDate()}</small>` : ''}</div>`}</section>
     ${fuera(d) ? '<section class="card"><b>Estos días no estás en el menú</b><small>Isi y Papá comen de a dos. En Menú puedes ver qué toca.</small></section>' : d ? `<section><h2>Lo que comes hoy</h2><div class="card lista">${al ? (al.k ? comida(al.t, al.x, al.s, macros(d.alm_kcal, d.alm_prot), f, (yo === 'Balti' && d.ens_vianda) || d.ens_alm) : `<div class="comida sola"><span><small>${al.t}</small><b>${h(al.x)}</b></span></div>`) : '<div class="comida sola"><span><small>Almuerzo</small><b>Almuerzas en el trabajo</b></span></div>'}${libre(d.cena) ? '<div class="comida sola"><span><small>Cena</small><b>Libre, o lo que quede en el refri</b></span></div>' : comida('Cena', d.cena, papa && d.cocina && !wraps(d) ? '' : quienCena(d), macros(d.cena_kcal, d.cena_prot), f, d.ens_cena, altTxt(d))}</div></section>` : `<section class="card"><b>${prim && f < prim ? `El menú parte el ${corta(prim)}` : 'No hay menú para hoy'}</b></section>`}
@@ -211,6 +233,13 @@ const V = {
     return `<h1>Fotos</h1><button class="b" data-a="nuevaFoto">${ico('<path d="M4 8.500h3.500L9 6h6l1.500 2.500H20a1 1 0 0 1 1 1V18a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 18V9.500a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.500" r="3.500"/>')}Compartir mi comida</button>
     ${S.comidas.map((c) => { const L = comentariosDe(c.id), q = per(c.persona).nombre; return `<article class="card post" id="post-${c.id}"><header>${cara(q)}<div><b>${h(q)}</b><small>${cuando(c.creado)}</small></div>${c.persona === S.yo.id ? `<button class="edit" data-a="borraFoto" data-v="${c.id}">Borrar</button>` : ''}</header><img src="${h(c.url || '')}" alt="${h(nombreFoto(c))}" loading="lazy" decoding="async"><div>${c.plato ? `<h2>${h(c.plato)}</h2>` : ''}${L.slice(-3).map(coment).join('')}<button class="edit" data-a="comentar" data-v="${c.id}">${L.length > 3 ? `Ver los ${L.length} comentarios` : 'Comentar'}</button></div></article>` }).join('') || '<div class="card"><b>Todavía no hay fotos</b><small>Sube la primera y les llega un aviso a los demás.</small></div>'}`
   },
+  ajustes() {
+    const mio = colorDe(S.yo.nombre), L = propios()
+    return `<a class="volver" href="#inicio">‹ Inicio</a><h1>Ajustes</h1>
+    <section><h2>Tu color</h2><div class="card colores">${COLORES.map((x) => `<button data-a="color" data-v="${x[1]}" aria-pressed="${x[1] === mio}"><i style="background:${x[1]};--on:${encima(x[1])}">${TIC}</i>${x[0]}</button>`).join('')}</div></section>
+    <section><h2>Hábitos de todos</h2><div class="card lista">${HAB.map((x) => `<div class="aj"><i style="background:${x[3]};color:${x[4]}">${ico(x[5])}</i><b>${x[1]}</b></div>`).join('')}</div></section>
+    <section><h2>Tus hábitos</h2><p class="m">Estos los ves solo tú.</p>${L.length ? `<div class="card lista">${L.map((x) => `<div class="aj"><i style="background:${x[3]};color:${x[4]}">${ico(x[5])}</i><b>${h(x[1])}</b><button class="edit" data-a="editaHabito" data-v="${x[0].slice(1)}" aria-label="Editar ${h(x[1])}">Editar</button></div>`).join('')}</div>` : ''}<button class="b s" data-a="editaHabito" data-v="">Agregar hábito</button></section>`
+  },
   habitos() {
     const si = (p, f, k) => S.habitos.some((x) => x.persona === p && x.fecha === f && x.habito === k)
     const [a, z] = rango(), dias = []; for (let f = a; f <= z; f = mas(f, 1)) dias.push(f)
@@ -220,10 +249,10 @@ const V = {
     ${toggles()}
     ${segm('modo', [['semana', 'Semana'], ['mes', 'Mes']], modo)}
     <div class="pag"><button data-a="corre" data-v="-1" aria-label="Anterior">‹</button><h2>${t}</h2><button data-a="corre" data-v="1" aria-label="Siguiente" ${z >= hoy() ? 'disabled' : ''}>›</button></div>
-    ${modo === 'semana' ? `<div class="ley">${habDe(S.yo.nombre).map((x) => `<span><i style="background:${x[3]}"></i>${x[2]}</span>`).join('')}</div>` : ''}
-    ${S.personas.map((p) => { const HAB = habDe(p.nombre), n = (k) => dias.filter((f) => si(p.id, f, k)).length; const tot = HAB.reduce((s, x) => s + n(x[0]), 0)
-      return modo === 'semana' ? `<section class="card per"><div><b>${h(p.nombre)}</b><span class="m">${plural(tot, 'marca', 'marcas')}</span></div><div class="dias" role="img" aria-label="${HAB.map((x) => `${x[2]} ${plural(n(x[0]), 'día', 'días')}`).join(', ')}">${dias.map((f) => `<div class="${f === hoy() ? 'hoy' : ''}">${HAB.map((x) => cel(p.id, f, x)).join('')}${dow(f)[0]}</div>`).join('')}</div></section>`
-        : `<section class="card"><b style="font-size:18px">${h(p.nombre)}</b>${HAB.map((x) => `<div class="mesh ${HAB.length > 3 ? 'lg' : ''}"><span>${x[2]}</span><span class="tira" aria-hidden="true">${dias.map((f) => cel(p.id, f, x)).join('')}</span><span>${plural(n(x[0]), 'día', 'días')}</span></div>`).join('')}</section>` }).join('')}`
+    ${modo === 'semana' ? `<div class="ley">${habDe(S.yo.id).map((x) => `<span><i style="background:${x[3]}"></i>${h(x[2])}</span>`).join('')}</div>` : ''}
+    ${S.personas.map((p) => { const HAB = habDe(p.id), n = (k) => dias.filter((f) => si(p.id, f, k)).length; const tot = HAB.reduce((s, x) => s + n(x[0]), 0)
+      return modo === 'semana' ? `<section class="card per"><div><b>${h(p.nombre)}</b><span class="m">${plural(tot, 'marca', 'marcas')}</span></div><div class="dias" role="img" aria-label="${HAB.map((x) => `${h(x[2])} ${plural(n(x[0]), 'día', 'días')}`).join(', ')}">${dias.map((f) => `<div class="${f === hoy() ? 'hoy' : ''}">${HAB.map((x) => cel(p.id, f, x)).join('')}${dow(f)[0]}</div>`).join('')}</div></section>`
+        : `<section class="card"><b style="font-size:18px">${h(p.nombre)}</b>${HAB.map((x) => `<div class="mesh ${HAB.length > 3 ? 'lg' : ''}"><span>${h(x[2])}</span><span class="tira" aria-hidden="true">${dias.map((f) => cel(p.id, f, x)).join('')}</span><span>${plural(n(x[0]), 'día', 'días')}</span></div>`).join('')}</section>` }).join('')}`
   }
 }
 // Tarjeta grande del día: dibujo, quién, cuánto rato y avance
@@ -264,7 +293,7 @@ const hojaMes = () => { const T = diasMes(semana), W = []; T.forEach((d, i) => (
 const ultima = (id) => S.compras.filter((c) => c.producto === id && c.comprado).map((c) => c.comprado).sort().pop()
 const hace = (f) => { const n = Math.round((F(hoy()) - F(f)) / 864e5); return n <= 0 ? 'hoy' : n === 1 ? 'ayer' : `hace ${n} días` }
 
-const NAV = { fotos: '<path d="M4 8.500h3.500L9 6h6l1.500 2.500H20a1 1 0 0 1 1 1V18a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 18V9.500a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.500" r="3.500"/>', inicio: '<path d="M4 11l8-7 8 7v8a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 19zM10 20v-6h4v6"/>', menu: '<rect x="4" y="5" width="16" height="15.500" rx="3"/><path d="M4 10h16M8.500 3v4M15.500 3v4"/>', cocina: '<path d="M5 10h14v7a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3zM2.500 12H5M19 12h2.500M8 7h8M12 7V4.500"/>', compras: '<path d="M4 9.500h16l-1.600 9a2 2 0 0 1-2 1.500H7.600a2 2 0 0 1-2-1.500zM8 9.500L11 4M16 9.500L13 4M10 13v3.500M14 13v3.500"/>', habitos: '<path d="M12 20s-7.500-4.500-7.500-10A4.200 4.200 0 0 1 12 7.500 4.200 4.200 0 0 1 19.500 10c0 5.500-7.500 10-7.500 10z"/>' }
+const NAV = { ajustes: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.300"/><circle cx="9" cy="17" r="2.300"/>', fotos: '<path d="M4 8.500h3.500L9 6h6l1.500 2.500H20a1 1 0 0 1 1 1V18a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 18V9.500a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.500" r="3.500"/>', inicio: '<path d="M4 11l8-7 8 7v8a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 19zM10 20v-6h4v6"/>', menu: '<rect x="4" y="5" width="16" height="15.500" rx="3"/><path d="M4 10h16M8.500 3v4M15.500 3v4"/>', cocina: '<path d="M5 10h14v7a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3zM2.500 12H5M19 12h2.500M8 7h8M12 7V4.500"/>', compras: '<path d="M4 9.500h16l-1.600 9a2 2 0 0 1-2 1.500H7.600a2 2 0 0 1-2-1.500zM8 9.500L11 4M16 9.500L13 4M10 13v3.500M14 13v3.500"/>', habitos: '<path d="M12 20s-7.500-4.500-7.500-10A4.200 4.200 0 0 1 12 7.500 4.200 4.200 0 0 1 19.500 10c0 5.500-7.500 10-7.500 10z"/>' }
 const quieto = matchMedia('(prefers-reduced-motion:reduce)')
 let antes = '', navDe = ''
 const valores = new Map()
@@ -272,16 +301,16 @@ const valores = new Map()
 function deslizar() { const L = main.querySelectorAll('[data-mv]'); L.forEach((e) => { e.style.setProperty('--v', valores.get(e.dataset.mv) ?? (e.classList.contains('seg') ? e.dataset.val : 0)) }); void main.offsetWidth; L.forEach((e) => { e.classList.add('mueve'); e.style.setProperty('--v', e.dataset.val); valores.set(e.dataset.mv, e.dataset.val) }) }
 function fiesta(x, y, n = 18) {
   if (quieto.matches) return
-  for (let i = 0; i < n; i++) { const e = document.createElement('i'), a = (i / n) * 6.283 + Math.random() * 0.4, r = 50 + Math.random() * 70; e.className = 'papel'; e.style.cssText = `left:${x}px;top:${y}px;background:${[ROSA.includes(S?.yo.nombre) ? '#B3265F' : '#2454D6', '#7DB8F7', '#23805A', '#FFC94D', '#F28A6A'][i % 5]}`; document.body.append(e); e.animate([{ transform: 'translate(-50%,-50%) scale(.4)', opacity: 1 }, { transform: `translate(${Math.cos(a) * r}px,${Math.sin(a) * r}px) rotate(${a * 90}deg)`, opacity: 1, offset: 0.55, easing: 'ease-in' }, { transform: `translate(${Math.cos(a) * r * 1.1}px,${Math.sin(a) * r + 70}px) rotate(${a * 200}deg) scale(.7)`, opacity: 0 }], { duration: 950, easing: 'cubic-bezier(.15,.7,.3,1)' }).onfinish = () => e.remove() }
+  for (let i = 0; i < n; i++) { const e = document.createElement('i'), a = (i / n) * 6.283 + Math.random() * 0.4, r = 50 + Math.random() * 70; e.className = 'papel'; e.style.cssText = `left:${x}px;top:${y}px;background:${[colorDe(S?.yo.nombre), '#7DB8F7', '#23805A', '#FFC94D', '#F28A6A'][i % 5]}`; document.body.append(e); e.animate([{ transform: 'translate(-50%,-50%) scale(.4)', opacity: 1 }, { transform: `translate(${Math.cos(a) * r}px,${Math.sin(a) * r}px) rotate(${a * 90}deg)`, opacity: 1, offset: 0.55, easing: 'ease-in' }, { transform: `translate(${Math.cos(a) * r * 1.1}px,${Math.sin(a) * r + 70}px) rotate(${a * 200}deg) scale(.7)`, opacity: 0 }], { duration: 950, easing: 'cubic-bezier(.15,.7,.3,1)' }).onfinish = () => e.remove() }
 }
 function pinta() {
   if (!S) return
   if (ultimoHoy !== hoy()) { if (corre === ultimoHoy) corre = hoy(); ultimoHoy = hoy() }
-  const v = location.hash.slice(1) || 'inicio', [k0, ...res] = v.split('-'), padre = { dia: 'menu', receta: 'cocina' }, k = Object.hasOwn(V, k0) && vistas().some((x) => x[0] === (padre[k0] || k0)) ? k0 : 'inicio', act = padre[k] || k
+  const v = location.hash.slice(1) || 'inicio', [k0, ...res] = v.split('-'), padre = { dia: 'menu', receta: 'cocina' }, k = Object.hasOwn(V, k0) && (k0 === 'ajustes' || vistas().some((x) => x[0] === (padre[k0] || k0))) ? k0 : 'inicio', act = k === 'ajustes' && !vistas().some((x) => x[0] === k) ? 'inicio' : padre[k] || k
   const cx = $('.chips')?.scrollLeft, foco = main.contains(document.activeElement) && document.activeElement.dataset, mismo = antes.split('-')[0] === 'cocina' && k === 'cocina'
   main.innerHTML = V[k](res.join('-')); tema(S.yo.nombre); main.className = ''
   const c = $('.chips'); if (c) { if (cx != null && antes === v) c.scrollLeft = cx; else { const s = $('[aria-pressed=true]', c); if (s) c.scrollLeft = s.offsetLeft - 20 } }
-  if (navDe !== S.yo.nombre) { navDe = S.yo.nombre; $('div', nav).innerHTML = vistas().map((x) => `<a href="#${x[0]}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NAV[x[0]]}</svg>${x[1]}</a>`).join('') }
+  if (navDe !== S.yo.nombre) { navDe = S.yo.nombre; $('div', nav).innerHTML = vistas().map((x) => `<a href="#${x[0]}" ${x[0] === 'fotos' ? 'class="centro"' : ''}>${ico(NAV[x[0]])}${x[1]}</a>`).join('') }
   nav.hidden = false; nav.querySelectorAll('a').forEach((a) => (a.hash === '#' + act ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')))
   if (antes !== v) { void main.offsetWidth; main.className = mismo ? 'cambia' : 'entra'; if (!mismo) scrollTo(0, 0); if (k === 'fotos' && res[0]) $(`#post-${CSS.escape(res[0])}`)?.scrollIntoView() }
   else if (foco?.a) main.querySelector(`[data-a="${foco.a}"][data-v="${CSS.escape(foco.v ?? '')}"]`)?.focus({ preventScroll: true })
@@ -320,7 +349,7 @@ const A = {
   quien: async (v) => { if (datos.demo && v) { datos.persona(v); location.hash = 'inicio'; await inicio() } else entrar(v) },
   cerrar: () => dlg.close(), salir: async () => { await datos.salir().catch(() => {}); S = null; antes = ''; try { localStorage.removeItem('quien') } catch {} entrar() },
   modo: (v) => { modo = v; corre = hoy(); cargar() }, corre: (v) => { const d = F(corre); if (modo === 'semana') corre = mas(corre, 7 * v); else corre = iso(new Date(d.getFullYear(), d.getMonth() + +v, 1)); if (corre > hoy()) corre = hoy(); cargar().catch(() => avisar('Sin conexión')) },
-  habito: (k) => { const x = { persona: S.yo.id, fecha: hoy(), habito: k }, i = S.habitos.findIndex((y) => y.persona === x.persona && y.fecha === x.fecha && y.habito === k), on = i < 0; tocado = k; if (on && habDe(S.yo.nombre).every((y) => y[0] === k || S.habitos.some((z) => z.persona === x.persona && z.fecha === x.fecha && z.habito === y[0]))) fiesta(innerWidth / 2, innerHeight * 0.45, 30); guardar(() => (on ? S.habitos.push(x) : S.habitos.splice(i, 1)), () => datos.habito(x, on)) },
+  habito: (k) => { const x = { persona: S.yo.id, fecha: hoy(), habito: k }, i = S.habitos.findIndex((y) => y.persona === x.persona && y.fecha === x.fecha && y.habito === k), on = i < 0; tocado = k; if (on && habDe(S.yo.id).every((y) => y[0] === k || S.habitos.some((z) => z.persona === x.persona && z.fecha === x.fecha && z.habito === y[0]))) fiesta(innerWidth / 2, innerHeight * 0.45, 30); guardar(() => (on ? S.habitos.push(x) : S.habitos.splice(i, 1)), () => datos.habito(x, on)) },
   comprar: (v) => { const c = S.compras.find((x) => x.id == v), n = c.comprado ? { comprado: null, por: null } : { comprado: hoy(), por: S.yo.nombre }; tocado = v; guardar(() => Object.assign(c, n), () => datos.cambia('compras', c.id, n)) },
   cambiar: (v) => { const d = D(v); abrir(`Cambiar la cena del ${dow(v).toLowerCase()}`, `<p class="m">${h(d.cena)}. ¿Por cuál la cambias?</p><div class="lista">${otras(d).map((o) => `<button class="item" data-a="swap" data-v="${v}|${o.fecha}"><div></div><div><b>${h(o.cena)}</b><small>${corta(o.fecha)} · ${o.minutos} min · cocina ${h(o.cocina)}</small></div></button>`).join('')}</div><p class="m">Quien cocina cada plato se cambia junto con él. El aviso para sacar del freezer se ajusta solo.</p>`) },
   swap: (v) => { const [a, b] = v.split('|'), x = D(a), y = D(b); dlg.close(); guardar(() => { for (const k of ['cena', 'cena_corto', 'cena_alt', 'cena_kcal', 'cena_prot', 'receta', 'minutos', 'cocina', 'baja']) [x[k], y[k]] = [y[k], x[k]] }, () => datos.cenas(a, b), 'Cenas cambiadas') },
@@ -330,6 +359,10 @@ const A = {
   confirmar: (v) => { const p = P(+v), f = $('[name=para]', dlg).value; abrir('Lo compraron hace poco', `<p>${h(p.nombre)}: comprado ${hace(ultima(+v))}. ¿Lo agrego igual?</p><input type="hidden" name="para" value="${h(f)}"><div class="fila"><button class="b s" data-a="cerrar">No</button><button class="b" data-a="poner" data-v="${v}">Agregar igual</button></div>`) },
   poner: (v) => poner(+v),
   crear: () => { const f = $('[name=para]', dlg).value, q = $('[name=q]', dlg).value; abrir('Producto nuevo', `<form data-f="crear" style="display:grid;gap:14px"><input type="hidden" name="para" value="${h(f)}">${campo('nombre', 'Producto', q, 'required')}${campo('marca', 'Marca')}${campo('cantidad', 'Cantidad', '1', 'required')}<label>Foto de referencia<input type="file" name="foto" accept="image/*"></label><button class="b">Crear y agregar</button></form>`) },
+  color: (v) => { if (!valido(v)) return; guardar(() => { S.yo.color = v; const p = S.personas.find((x) => x.id === S.yo.id); if (p) p.color = v }, () => datos.color(v), 'Color guardado') },
+  editaHabito: (v) => { const x = v && S.habitos_propios.find((y) => y.id == v); abrir(x ? 'Editar hábito' : 'Agregar hábito', `<form data-f="habitoPropio" data-v="${v}" style="display:grid;gap:14px">${campo('nombre', 'Nombre', x ? x.nombre : '', 'maxlength="24" required autocomplete="off" placeholder="Ej: leer"')}<button class="b">Guardar</button>${x ? `<button type="button" class="b r" data-a="borraHabito" data-v="${v}">Borrar hábito</button>` : ''}</form>`) },
+  borraHabito: (v) => { const x = S.habitos_propios.find((y) => y.id == v); abrir(`¿Borrar ${h(x.nombre)}?`, `<p>Se borran también los días que marcaste.</p><div class="fila"><button class="b s" data-a="cerrar">No</button><button class="b" data-a="siBorraHabito" data-v="${v}">Borrar</button></div>`) },
+  siBorraHabito: (v) => { dlg.close(); guardar(() => { S.habitos_propios = S.habitos_propios.filter((x) => x.id != v); S.habitos = S.habitos.filter((x) => x.habito !== 'p' + v) }, () => datos.borra('habitos_propios', +v), 'Hábito borrado') },
   nuevaFoto: () => abrir('Compartir mi comida', `<form data-f="comida" style="display:grid;gap:14px"><label class="sacar"><span id="previa">Toca para sacar o elegir una foto</span><input type="file" name="foto" accept="image/*" required></label>${campo('plato', '¿Qué es?', '', 'maxlength="80" placeholder="Ej: fajitas de pavo" autocomplete="off"')}<p class="m">La ven los que están en la app, y les llega un aviso.</p><button class="b">Compartir</button></form>`),
   comentar: (v) => { const c = S.comidas.find((x) => x.id == v); if (!c) return; abrir(h(nombreFoto(c)), `<div class="cms">${comentariosDe(c.id).map(coment).join('') || '<p class="m">Todavía no hay comentarios.</p>'}</div><form data-f="comentario" data-v="${c.id}" style="display:grid;gap:14px">${campo('texto', 'Tu comentario', '', 'maxlength="300" required autocomplete="off"')}<button class="b">Comentar</button></form>`) },
   borraFoto: (v) => abrir('¿Borrar esta foto?', `<p>Se borra para todos, con sus comentarios.</p><div class="fila"><button class="b s" data-a="cerrar">No</button><button class="b" data-a="siBorraFoto" data-v="${v}">Borrar</button></div>`),
@@ -351,6 +384,7 @@ const A = {
 // Papelitos cuando se completa todo lo del día
 function celebra(k) { const [f, t, id] = k.split('|'), d = D(f); if (!d) return; if (t === 'c') { const x = R(d.receta).tandas.find((y) => y.id === id), q = x.q || d.cocina; if (d.cocina && listas(d, q) < mias(d, q).length) return } else if (tareas(f).some((x) => x.q === S.yo.nombre && (x.coc ? !x.fin : !hecho(x.k)))) return; fiesta(innerWidth / 2, innerHeight * 0.4, 30) }
 const FORM = {
+  habitoPropio: async (f, v) => { const nombre = f.nombre.value.trim(); if (!nombre) throw new Error('vacío'); if (v) { await datos.cambia('habitos_propios', +v, { nombre }); S.habitos_propios.find((x) => x.id == v).nombre = nombre } else { const x = await datos.agrega('habitos_propios', { nombre }); if (!S.habitos_propios.some((y) => y.id === x.id)) S.habitos_propios.push(x) } },
   comida: async (f) => { const c = await datos.subeComida(await achicar(f.foto.files[0], 1080, 0.76), f.plato.value.trim()); if (!S.comidas.some((x) => x.id === c.id)) S.comidas.unshift(c); location.hash = 'fotos' },
   comentario: async (f, v) => { const c = await datos.agrega('comentarios', { comida: +v, texto: f.texto.value.trim() }); if (!S.comentarios.some((x) => x.id === c.id)) S.comentarios.push(c) },
   editar: async (f, v) => { const c = S.compras.find((x) => x.id == v), p = P(c.producto), n = { cantidad: f.cantidad.value.trim(), nota: f.nota.value.trim() }, m = { marca: f.marca.value.trim() }; await foto(f, m); await datos.cambia('productos', p.id, m); await datos.cambia('compras', c.id, n); Object.assign(p, m); Object.assign(c, n); await urls(m, p) },
@@ -375,7 +409,7 @@ const previo = () => { try { return localStorage.quien } catch {} }
 function entrar(q) {
   dlg.open && dlg.close(); nav.hidden = true; tema(q); main.className = 'entrar entra'
   main.innerHTML = q ? `<button class="volver" data-a="quien" data-v="">‹ No soy ${h(q)}</button><h1>Hola, ${h(q)}</h1><p class="m">Pon tu clave. Este celular la recuerda, así que es solo una vez.</p><form data-f="entrar" class="card" style="display:grid;gap:14px"><input type="text" name="usuario" autocomplete="username" value="${h(q)}" hidden><label>Tu clave<input type="password" name="clave" autocomplete="current-password" required></label><p class="err" role="alert"></p><button class="b">Entrar</button></form>`
-    : `<h1>¿Quién eres?</h1><p class="m">La app se arma con lo que te toca a ti.</p><div class="quien">${datos.quienes.map((n) => `<button class="card" data-a="quien" data-v="${n}"><span class="${ROSA.includes(n) ? 'ro' : ''}">${n[0]}</span><b>${n}</b></button>`).join('')}</div>`
+    : `<h1>¿Quién eres?</h1><p class="m">La app se arma con lo que te toca a ti.</p><div class="quien">${datos.quienes.map((n) => `<button class="card" data-a="quien" data-v="${n}"><span style="background:${colorDe(n)};color:${encima(colorDe(n))}">${n[0]}</span><b>${n}</b></button>`).join('')}</div>`
   if (q) $('[name=clave]').focus()
 }
 async function inicio() {
