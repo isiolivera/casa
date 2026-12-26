@@ -19,7 +19,7 @@ const datos = (() => {
     },
     todo: async () => {
       const t = (n) => db.from(n).select('*').then(ok), id = (await db.auth.getSession()).data.session?.user.id
-      const [personas, recetas, dias, productos, freezer, ensaladas, compras, hechos] = await Promise.all([db.from('personas').select('*').order('orden').then(ok), t('recetas'), db.from('dias').select('*').order('fecha').then(ok), t('productos'), db.from('freezer').select('*').order('id').then(ok), db.from('ensaladas').select('*').order('id').then(ok), db.from('compras').select('*').order('fecha', { ascending: false }).order('id', { ascending: false }).limit(1000).then(ok), db.from('hechos').select('*').order('fecha', { ascending: false }).limit(500).then(ok)])
+      const [personas, recetas, dias, productos, freezer, ensaladas, compras, hechos] = await Promise.all([db.from('personas').select('*').order('orden').then(ok), t('recetas'), db.from('dias').select('*').gte('fecha', new Date(Date.now() - 40 * 864e5).toISOString().slice(0, 10)).order('fecha').then(ok), t('productos'), db.from('freezer').select('*').order('id').then(ok), db.from('ensaladas').select('*').order('id').then(ok), db.from('compras').select('*').order('fecha', { ascending: false }).order('id', { ascending: false }).limit(1000).then(ok), db.from('hechos').select('*').order('fecha', { ascending: false }).limit(500).then(ok)])
       yo = personas.find((p) => p.id === id); if (!yo) throw new Error('casa')
       const f = productos.filter((p) => p.foto)
       if (f.length) { const r = await db.storage.from('fotos').createSignedUrls(f.map((p) => p.foto), 604800); (r.data || []).forEach((x, i) => (f[i].url = x.signedUrl)) }
