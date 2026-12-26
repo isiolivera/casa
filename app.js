@@ -6,12 +6,13 @@ const hn = (t) => h(t).replace(/(\d) (g|kg|ml|min|h)\b|(\d) (°C)/g, (m) => m.re
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 const F = (s) => { const [a, m, d] = s.split('-'); return new Date(+a, m - 1, +d) }
 const mas = (s, n) => { const d = F(s); d.setDate(d.getDate() + n); return iso(d) }
-const hoy = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Santiago', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()) // siempre hora de Chile
+const zona = () => S?.yo.zona || (S?.yo.nombre === 'Cote' ? 'Asia/Dubai' : 'America/Santiago') // Cote vive en Abu Dhabi
+const hoy = () => new Intl.DateTimeFormat('en-CA', { timeZone: zona(), year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()) // el día de quien mira
 // Qué puede hacer cada uno (los mismos permisos están en la base)
 const soy = (...n) => n.includes(S.yo.nombre), puede = { agregar: () => soy('Isi'), editar: () => soy('Isi'), comprar: (t) => soy('Isi') || (soy('Papá') && t === 'feria') }
 // Fotos va siempre al centro de la barra. Si quedan pares, se suma Ajustes a la derecha
-const VISTAS = { Papá: ['inicio', 'menu', 'fotos', 'compras', 'habitos'], Cote: ['inicio', 'fotos', 'habitos'], Balti: ['inicio', 'menu', 'fotos', 'cocina', 'habitos'], Isi: ['inicio', 'menu', 'cocina', 'fotos', 'compras', 'habitos', 'ajustes'] }
-const NOMBRES = { inicio: 'Inicio', menu: 'Menú', cocina: 'Cocina', fotos: 'Fotos', compras: 'Compras', habitos: 'Hábitos', ajustes: 'Ajustes' }
+const VISTAS = { Papá: ['inicio', 'menu', 'fotos', 'compras', 'habitos'], Cote: ['inicio', 'recetario', 'fotos', 'habitos', 'ajustes'], Balti: ['inicio', 'menu', 'fotos', 'cocina', 'habitos'], Isi: ['inicio', 'menu', 'cocina', 'fotos', 'compras', 'habitos', 'ajustes'] }
+const NOMBRES = { inicio: 'Inicio', menu: 'Menú', cocina: 'Cocina', fotos: 'Fotos', recetario: 'Recetas', compras: 'Compras', habitos: 'Hábitos', ajustes: 'Ajustes' }
 const vistas = () => (VISTAS[S.yo.nombre] || VISTAS.Cote).map((k) => [k, k === 'compras' && soy('Papá') ? 'Feria' : NOMBRES[k]])
 const domingo = (s) => mas(s, -F(s).getDay())
 const DL = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'], ML = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
@@ -38,8 +39,9 @@ const DIB = {
   taza: ['Taza', '<path d="M5 9h11v7a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM16 11h1.500a2.500 2.500 0 0 1 0 5H16M9 3.500V6M12.500 3.500V6"/>']
 }
 const icoHab = (x) => (Object.hasOwn(DIB, x.icono || '') ? x.icono : Object.keys(DIB).find((k) => DIB[k][2]?.test(x.nombre)) || 'estrella')
-const TONOS = [['#F5B041', '#2B2118'], ['#1F9E9A', '#fff'], ['#E4704F', '#fff'], ['#8A9A3B', '#fff'], ['#D77A9B', '#2B1420'], ['#8C6A4F', '#fff']]
-const propios = () => (S.habitos_propios || []).map((x, i) => ['p' + x.id, x.nombre, x.nombre, ...TONOS[i % TONOS.length], DIB[icoHab(x)][1]])
+const TINTAS = ['#FF8112', '#00C2C7', '#F21C74', '#19BF56', '#FFC917', '#0AA8FA', '#FF6B57', '#9BDB17', '#1F5BFF', '#FF7AB8', '#1FD6A0', '#F01F36']
+const tintaDe = (x, i) => (TINTAS.includes(x.color) ? x.color : TINTAS[i % TINTAS.length])
+const propios = () => (S.habitos_propios || []).map((x, i) => { const t = tintaDe(x, i); return ['p' + x.id, x.nombre, x.nombre, t, encima(t), DIB[icoHab(x)][1]] })
 const habDe = (id) => (id === S.yo.id ? [...HAB, ...propios()] : HAB)
 // Color de cada uno: de un solo color salen todos los tonos de la pantalla
 // nombre, color y el tono compañero para el botón de Fotos
@@ -50,6 +52,7 @@ const encima = (a, min = 4) => (contraste(a, '#ffffff') >= min ? '#ffffff' : '#1
 const guardado = (n) => { try { return localStorage['color-' + n] } catch {} }
 const valido = (x) => (COLORES.some((y) => y[1] === x) ? x : null)
 const colorDe = (n) => valido(S?.personas.find((p) => p.nombre === n)?.color) || valido(guardado(n)) || (['Isi', 'Cote'].includes(n) ? '#F21C74' : '#1F5BFF')
+const legible = (a) => { let x = a; for (let k = 0.95; contraste(x, '#ffffff') < 2.6; k -= 0.05) x = mezcla(a, '#101018', k); return x } // el mismo color, visible sobre blanco
 const mezcla = (a, b, k) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * k + parseInt(b.slice(i, i + 2), 16) * (1 - k)).toString(16).padStart(2, '0')).join('')
 const tema = (n) => {
   const a = n ? colorDe(n) : '#1F5BFF', w = '#ffffff', r = document.documentElement.style, bg = mezcla(a, w, 0.08), ti = mezcla(a, w, 0.17), [, , fo, letra = a] = COLORES.find((x) => x[1] === a)
@@ -85,6 +88,11 @@ const macros = (k, p) => (k ? `${k} kcal · ${p} g proteína` : '')
 const lista = (L) => L.join(', ').replace(/, ([^,]*)$/, ' y $1')
 // Fotos de Unsplash (uso gratuito). Si no cargan, queda el dibujo
 const FOTOS = {
+  'Pollo al h': '1615557960916-5f4791effe9d',
+  'Pavo al h': '1784902540709-082442918309',
+  'Pavo para': '1784902540709-082442918309',
+  'Pollo para': '1703219342277-1a78d6b4a27f',
+  'Hamburguesas': '1615385361723-9f4c2daf42f4',
   'Pollo al lim': '1615557960916-5f4791effe9d',
   'Pavo a la': '1784902540709-082442918309',
   'Pollo en salsa de t': '1633457027853-106d9bed16ce',
@@ -118,8 +126,9 @@ const FOTOS = {
   'Carne mong': '1612259980822-e13d828e1076'
 }
 const cargadas = new Set()
-const platoDe = (n = '') => { const k = Object.keys(FOTOS).find((x) => n.startsWith(x)); return `<span class="foto ${cargadas.has(k) ? 'ok' : ''}">${ART.plato(arteDe(n))}${k ? `<img src="https://images.unsplash.com/photo-${FOTOS[k]}?w=800&h=460&fit=crop&q=70&auto=format" alt="" decoding="async" onload="fotoLista(this,'${k}')" onerror="this.remove()">` : ''}</span>` }
-const arteDe = (n = '') => ([[/^pollo/i, 'pollo'], [/^pavo/i, 'pavo'], [/^zapallos/i, 'zapallos'], [/^chapsui/i, 'wok'], [/^bud/i, 'budin'], [/^tomat/i, 'tomatican'], [/^carne mong/i, 'mongoliana'], [/^piment/i, 'pimentones'], [/^camote/i, 'camotes'], [/^crema de zap/i, 'crema'], [/^crema/i, 'cremav'], [/^(wraps|fajitas)/i, 'wraps'], [/^butadon/i, 'mongoliana'], [/^(camarones al ajo|fideos)/i, 'camarones2'], [/^hamb/i, 'hamburguesa'], [/^alb/i, 'albondigas'], [/^salmón con soya/i, 'salmonsoya'], [/^salm/i, 'salmon'], [/^reineta/i, 'reineta'], [/^tortilla/i, 'porotos'], [/^camarones con b/i, 'camarones2'], [/^camarones/i, 'camarones']].find((x) => x[0].test(n)) || [])[1]
+const ARTE = { Cebolla: 'cebolla', 'Salsa á': 'limon', Relleno: 'pimenton', Papas: 'papa' }
+const platoDe = (n = '') => { const k = Object.keys(FOTOS).find((x) => n.startsWith(x)); return `<span class="foto ${cargadas.has(k) ? 'ok' : ''}">${arteDe(n) ? ART.plato(arteDe(n)) : `<i class="dib">${ART.prod(ARTE[Object.keys(ARTE).find((x) => n.startsWith(x))])}</i>`}${k ? `<img src="https://images.unsplash.com/photo-${FOTOS[k]}?w=800&h=460&fit=crop&q=70&auto=format" alt="" decoding="async" onload="fotoLista(this,'${k}')" onerror="this.remove()">` : ''}</span>` }
+const arteDe = (n = '') => ([[/^pollo/i, 'pollo'], [/^pavo/i, 'pavo'], [/^zapallos/i, 'zapallos'], [/^chapsui/i, 'wok'], [/^bud/i, 'budin'], [/^tomat/i, 'tomatican'], [/^carne mong/i, 'mongoliana'], [/^piment/i, 'pimentones'], [/^camote/i, 'camotes'], [/^crema de zap/i, 'crema'], [/^crema/i, 'cremav'], [/^(wraps|fajitas)/i, 'wraps'], [/^butadon/i, 'mongoliana'], [/^(camarones al ajo|fideos)/i, 'camarones'], [/^hamb/i, 'hamburguesa'], [/^alb/i, 'albondigas'], [/^salmón con soya/i, 'salmonsoya'], [/^salm/i, 'salmon'], [/^reineta/i, 'reineta'], [/^tortilla/i, 'porotos'], [/^camarones con b/i, 'camarones2'], [/^camarones/i, 'camarones']].find((x) => x[0].test(n)) || [])[1]
 const libre = (t) => t === 'Sobras o libre'
 const hecho = (k) => S.hechos.find((x) => x.clave === k)
 const check = (k, t) => `<button class="chk" data-a="hecho" data-v="${h(k)}" aria-pressed="${!!hecho(k)}" aria-label="${h(t)}">${TIC}</button>`
@@ -160,19 +169,46 @@ function almuerzoDe(q, d) {
 const altTxt = (d) => (d.cena_alt ? `<small class="alt">${h(d.cena_alt)}</small>` : '')
 const enTxt = (e) => (e ? `Ensalada: ${typeof e === 'string' ? e.toLowerCase() : e.n.toLowerCase()}` : '')
 const comida = (t, x, s, m, f, e, alt = '') => { if (soy('Papá')) m = ''; return `<a class="comida" href="#dia-${f}"><span class="mini">${platoDe(x)}</span><span><small>${t}</small><b>${h(x)}</b>${e ? `<small class="en">${h(enTxt(e))}</small>` : ''}${alt}<small>${s ? h(s) : ''}${s && m ? '<br>' : ''}${m}</small></span></a>` }
-const toggles = (chico) => { const mio = (k) => S.habitos.some((x) => x.persona === S.yo.id && x.fecha === hoy() && x.habito === k); const L = habDe(S.yo.id); return `<div class="hab ${chico ? 'ch' : ''} ${L.length === 4 ? 'cuatro' : ''}">${L.map((x) => `<button data-a="habito" data-v="${x[0]}" aria-pressed="${mio(x[0])}" style="--c:${x[3]};--t:${x[4]}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${x[5]}</svg><span>${h(x[1])}</span>${chico ? '' : `<small>${mio(x[0]) ? 'Listo' : 'Marcar'}</small>`}</button>`).join('')}</div>` }
+const LLAMA = '<svg class="fuego" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.500 2.500c.500 3.500 5.800 5.600 5.800 11.200a6.300 6.300 0 0 1-12.600.300c0-2.700 1.300-4.300 2.600-5.600.200 1.500.900 2.400 1.900 2.800-.600-3.600.300-6.700 2.300-8.700z" fill="#FF8112"/><path d="M12.200 11.500c.300 1.800 2.600 2.700 2.600 5a2.800 2.800 0 0 1-5.600 0c0-2.200 2.200-2.900 3-5z" fill="#FFD34D"/></svg>'
+const METAS = [3, 7, 14, 30, 60, 100, 200, 365]
+const marcadoHoy = (k) => S.habitos.some((x) => x.persona === S.yo.id && x.fecha === hoy() && x.habito === k)
+// Días seguidos: los de antes más el de hoy, si ya está marcado
+const racha = (k) => { const r = S.rachas?.find((x) => x.habito === k), on = marcadoHoy(k), n = (r?.previa || 0) + (on ? 1 : 0); return { n, on, mejor: Math.max(r?.mejor || 0, n), meta: METAS.find((m) => m > n) || n + 100 } }
+const dias = (n) => `${n} ${n === 1 ? 'día' : 'días'}`
+const rachas = () => `<section><h2>Tus rachas</h2><div class="card lista">${habDe(S.yo.id).map((x) => { const r = racha(x[0]), t = !r.n ? 'Márcalo hoy y parte tu racha' : !r.on ? `Llevas ${dias(r.n)}. Márcalo hoy para seguir` : r.n === 1 ? 'Primer día. Mañana van 2' : `${dias(r.n)} seguidos`; return `<div class="racha ${r.n ? '' : 'cero'}"><i style="background:${x[3]};color:${x[4]}">${ico(x[5])}</i><div><b>${h(x[2])}</b><small>${t}</small>${r.n ? `<span class="barra" aria-hidden="true"><i data-mv="r${x[0]}" data-val="${r.n / r.meta}"></i></span><small>${r.meta - r.n === 1 ? 'Falta 1 día' : `Faltan ${r.meta - r.n} días`} para ${r.meta}${r.mejor > r.n ? ` · tu mejor: ${r.mejor}` : ''}</small>` : r.mejor > 1 ? `<small>Tu mejor: ${dias(r.mejor)}</small>` : ''}</div><strong>${LLAMA}${r.n}</strong></div>` }).join('')}</div></section>`
+const toggles = (chico) => { const mio = marcadoHoy, L = habDe(S.yo.id); return `<div class="hab ${chico ? 'ch' : ''} ${L.length === 4 ? 'cuatro' : ''}">${L.map((x) => `<button data-a="habito" data-v="${x[0]}" aria-pressed="${mio(x[0])}" style="--c:${x[3]};--t:${x[4]};--i:${legible(x[3])}">${racha(x[0]).n > 1 ? `<em aria-label="${dias(racha(x[0]).n)} seguidos">${LLAMA}${racha(x[0]).n}</em>` : ''}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${x[5]}</svg><span>${h(x[1])}</span>${chico ? '' : `<small>${mio(x[0]) ? 'Listo' : 'Marcar'}</small>`}</button>`).join('')}</div>` }
 
 const saludo = (f) => `<header class="saludo"><div><p class="m">${dow(f)} ${F(f).getDate()} de ${ML[F(f).getMonth()]}</p><h1>Hola, ${h(S.yo.nombre)}</h1></div><a href="#ajustes" aria-label="Ajustes">${ico(NAV.ajustes)}</a></header>`
 const activar = () => (avisosOn === false ? `<button class="card activar" data-a="avisos"><span><b>Activa tus avisos</b><small>${soy('Cote') ? 'Te avisa cuando alguien comparte su comida' : 'En este celular te llega solo lo tuyo'}</small></span><span class="ir">Activar</span></button>` : '')
 // Fotos de comida: quién, cuándo, qué era y los comentarios
 const per = (id) => S.personas.find((p) => p.id === id) || { nombre: '' }
 const cara = (n) => `<i class="cara" style="background:${colorDe(n)};color:${encima(colorDe(n))}" aria-hidden="true">${h(n[0] || '')}</i>`
-const enChile = (t, o) => new Intl.DateTimeFormat(o.hour ? 'es-CL' : 'en-CA', { timeZone: 'America/Santiago', ...o }).format(new Date(t))
-const cuando = (t) => { const f = enChile(t, { year: 'numeric', month: '2-digit', day: '2-digit' }), a = enChile(t, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }); return `${f === hoy() ? 'Hoy' : f === mas(hoy(), -1) ? 'Ayer' : corta(f).replace(/^./, (x) => x.toUpperCase())}, ${a}` }
+const aHora = (t, o) => new Intl.DateTimeFormat(o.hour ? 'es-CL' : 'en-CA', { timeZone: zona(), ...o }).format(new Date(t))
+const cuando = (t) => { const f = aHora(t, { year: 'numeric', month: '2-digit', day: '2-digit' }), a = aHora(t, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }); return `${f === hoy() ? 'Hoy' : f === mas(hoy(), -1) ? 'Ayer' : corta(f).replace(/^./, (x) => x.toUpperCase())}, ${a}` }
+const imgListas = new Set()
+window.imgLista = (i) => { imgListas.add(i.getAttribute('src')); i.classList.add('ok') }
+const imagen = (url, alt, x = '') => `<span class="fi ${x}">${url ? `<img class="${imgListas.has(url) ? 'ok' : ''}" src="${h(url)}" alt="${h(alt)}" decoding="async" ${x === 'post-i' ? 'loading="lazy"' : ''} onload="imgLista(this)" onerror="this.remove()">` : ''}</span>`
 const comentariosDe = (id) => S.comentarios.filter((x) => x.comida === id)
 const coment = (x) => `<p class="cm"><b>${h(per(x.persona).nombre)}</b> ${h(x.texto)}${x.persona === S.yo.id ? ` <button data-a="borraComentario" data-v="${x.id}" aria-label="Borrar mi comentario">Borrar</button>` : ''}</p>`
 const nombreFoto = (c) => c.plato || `La comida de ${per(c.persona).nombre}`
-const ultimas = () => `<section><h2>Lo último que compartieron</h2>${S.comidas.length ? `<div class="tresf">${S.comidas.slice(0, 3).map((c) => `<a href="#fotos-${c.id}"><img src="${h(c.url || '')}" alt="${h(nombreFoto(c))}"><b>${h(per(c.persona).nombre)}</b></a>`).join('')}</div>` : '<div class="card"><b>Todavía no hay fotos</b></div>'}<button class="b" data-a="nuevaFoto">Compartir mi comida</button></section>`
+const ultimas = () => `<section><h2>Lo último que compartieron</h2>${S.comidas.length ? `<div class="tresf">${S.comidas.slice(0, 3).map((c) => `<a href="#fotos-${c.id}">${imagen(c.url, nombreFoto(c))}<b>${h(per(c.persona).nombre)}</b></a>`).join('')}</div>` : '<div class="card"><b>Todavía no hay fotos</b></div>'}<button class="b" data-a="nuevaFoto">Compartir mi comida</button></section>`
+
+const video = (v) => `<a class="card vid" href="https://www.youtube.com/watch?v=${encodeURIComponent(v.id)}" target="_blank" rel="noopener"><i><svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M8 5.500v13l11-6.500z"/></svg></i><span><b>${v.igual ? 'Ver video' : 'Ver video parecido'}</b><small>${h(v.n)}, ${h(v.por)}</small>${v.cambio ? `<small>Cambios nuestros: ${h(v.cambio)}.</small>` : ''}</span></a>`
+// Recetario de todos: lo que sube cada uno más las recetas del menú
+let buscaR = '', filtroR = 'todas'
+const segFeed = (x) => (soy('Cote') ? '' : segm('feed', [['fotos', 'Fotos', '#fotos'], ['recetario', 'Recetario', '#recetario']], x))
+const renglones = (t) => (t || '').split('\n').map((x) => x.trim()).filter(Boolean)
+const AFUERA = /^(Arroz|Ensalada|Armar|Albóndigas en salsa|Espárragos|Papas cocidas|Hamburguesas)$|^Armar/
+function delMenu() {
+  const m = new Map()
+  for (const r of S.recetas) { if (/_(a|b|c|2|f)$|^cal_|^vie_/.test(r.id)) continue; for (const t of r.tandas) if (!AFUERA.test(t.n) && !m.has(t.n)) { const fin = t.n === 'Hamburguesas de pavo' ? (S.recetas.find((x) => x.id === 'hamburguesas')?.tandas.find((x) => x.id === 'hamburguesas')?.pasos || []) : []; m.set(t.n, { id: `m${r.id}.${t.id}`, nombre: t.n, min: t.m, cuanto: t.c, i: t.i, pasos: [...t.pasos, ...fin], v: t.v, arte: t.arte }) } }
+  return [...m.values()].sort((a, b) => a.nombre.localeCompare(b.nombre))
+}
+const recetasTodas = () => [...S.recetario.map((r) => ({ id: 'u' + r.id, persona: r.persona, nombre: r.nombre, url: r.url, min: r.minutos, cuanto: r.porciones ? plural(r.porciones, 'porción', 'porciones') : '', i: renglones(r.ingredientes), pasos: renglones(r.pasos).map((x) => ({ x })) })), ...delMenu()]
+const sinTilde = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+const tarjeta = (r) => `<a class="card rc" href="#recetario-${r.id}">${r.persona ? r.url ? imagen(r.url, r.nombre) : `<span class="fi sinf">${ico(NAV.recetario)}</span>` : `<span class="fi">${platoDe(r.nombre)}</span>`}<b>${h(r.nombre)}</b><small>${r.persona ? 'De ' + h(per(r.persona).nombre) : 'Del menú'}${r.min ? ' · ' + duracion(r.min) : ''}</small></a>`
+const tarjetas = () => { const q = sinTilde(buscaR.trim()), L = recetasTodas().filter((r) => (filtroR === 'todas' || (filtroR === 'nuestras') === !!r.persona) && (!q || sinTilde(r.nombre + ' ' + r.i.join(' ')).includes(q))); return L.map(tarjeta).join('') || `<div class="card vacio"><b>${q ? 'No hay recetas con eso' : 'Todavía no suben recetas'}</b><small>${q ? 'Prueba con otra palabra.' : 'Sube la primera y la ven los 4.'}</small></div>` }
+const nuevasRec = () => (S.recetario.length ? `<section><h2>Recetas nuevas</h2><div class="recs">${recetasTodas().slice(0, Math.min(2, S.recetario.length)).map(tarjeta).join('')}</div></section>` : '')
 
 const V = {
   inicio() {
@@ -181,6 +217,7 @@ const V = {
     ${activar()}
     <section><h2>Tus hábitos de hoy</h2>${toggles(true)}</section>
     ${ultimas()}
+    ${nuevasRec()}
     <button class="edit" style="justify-self:center" data-a="salir">Cambiar de persona</button>`
     return `${saludo(f)}
     ${activar()}
@@ -223,7 +260,8 @@ const V = {
     ${q === yo || !q ? '' : ex}
     <section><h2>${!q ? 'Cómo se calienta' : q === yo ? 'Primero, cocina' : `Lo que cocina ${h(q)}`}</h2>${q === yo ? '<p class="m">Toca cada una para ver la receta.</p>' : ''}${filas(suyas)}</section>
     ${rep.length ? `<section><h2>${q === yo ? 'Después, guarda' : 'Dónde queda cada cosa'}</h2><div class="card lista">${Object.keys(SITIO).map((a) => { const L = rep.filter((x) => x.a === a); return L.length ? `<div class="sitio ${a}"><i>${ico(SITIO[a][1])}</i><div><b>${SITIO[a][0]}</b>${L.map((x) => `<p><strong>${h(x.t)}</strong> <span>${h(x.q)}</span><br>${hn(x.x)}</p>`).join('')}</div></div>` : '' }).join('')}</div></section>` : ''}
-    ${q === yo ? ex : ''}`
+    ${q === yo ? ex : ''}
+    <a class="lk" style="justify-self:center" href="#recetario">Ver el recetario de todos ›</a>`
   },
   // Una sola preparación por pantalla
   receta(v) {
@@ -235,7 +273,7 @@ const V = {
     <div class="card datos"><p><small>Tiempo</small><b>${t.m} min</b></p><p><small>Cuánto</small><b>${h(t.c)}</b></p><p><small>Para</small><b class="para">${h(t.para)}</b></p></div>
     ${t.i.length ? `<section><h2>Necesitas</h2><div class="card lista">${t.i.map((x, i) => fila(x, i, 'i')).join('')}</div></section>` : ''}
     <section><h2>Pasos</h2>${hayTm ? segm('tm', [['1', 'Con Thermomix'], ['', 'Sin Thermomix']], tm ? '1' : '') : ''}<div class="card lista pasos">${t.pasos.map((p, i) => fila(tm && p.tm ? p.tm : p.x, i, 'p')).join('')}</div></section>
-    ${t.v ? `<a class="card vid" href="https://www.youtube.com/watch?v=${encodeURIComponent(t.v.id)}" target="_blank" rel="noopener"><i><svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M8 5.500v13l11-6.500z"/></svg></i><span><b>${t.v.igual ? 'Ver video' : 'Ver video parecido'}</b><small>${h(t.v.n)}, ${h(t.v.por)}</small>${t.v.cambio ? `<small>Cambios nuestros: ${h(t.v.cambio)}.</small>` : ''}</span></a>` : ''}
+    ${t.v ? video(t.v) : ''}
     <div class="fin"><button class="b ${on ? 's' : ''}" data-a="termine" data-v="${k}">${on ? 'Marcar como pendiente' : 'Terminé'}</button>${sig ? `<a class="lk" href="#receta-${f}-${sig.id}">${L.indexOf(sig) < n ? 'Te falta' : on ? 'Sigue' : 'Después sigue'}: ${h(sig.n)} ›</a>` : on ? `<a class="lk" href="#cocina-${f}">Ver qué guardar ›</a>` : ''}</div>`
   },
   compras() {
@@ -249,8 +287,22 @@ const V = {
     ${cats.map((k) => `<h2>${h(k)}</h2><div class="grid">${L.filter((c) => P(c.producto).categoria === k).map((c) => { const p = P(c.producto); return `<article class="prod ${c.comprado ? 'si' : ''}"><${puede.comprar(tienda) ? `button data-a="comprar" data-v="${c.id}" aria-pressed="${!!c.comprado}"` : 'div'} class="marcar">${img(p)}${puede.comprar(tienda) || c.comprado ? `<span class="tic">${TIC}</span>` : ''}<b>${h(p.nombre)}</b>${p.marca ? `<small>${h(p.marca)}</small>` : ''}<small>${h(c.cantidad)}</small>${c.comprado ? `<small class="ok">Comprado ${corta(c.comprado)}</small>` : c.nota ? `<small>${h(c.nota)}</small>` : ''}</${puede.comprar(tienda) ? 'button' : 'div'}>${puede.editar() ? `<button class="edit" data-a="editar" data-v="${c.id}" aria-label="Editar ${h(p.nombre)}">${p.marca && p.foto ? 'Editar' : 'Marca y foto'}</button>` : ''}</article>` }).join('')}</div>`).join('') || '<div class="card"><p>No hay productos en esta lista.</p></div>'}`
   },
   fotos() {
-    return `<h1>Fotos</h1><button class="b" data-a="nuevaFoto">${ico('<path d="M4 8.500h3.500L9 6h6l1.500 2.500H20a1 1 0 0 1 1 1V18a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 18V9.500a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.500" r="3.500"/>')}Compartir mi comida</button>
-    ${S.comidas.map((c) => { const L = comentariosDe(c.id), q = per(c.persona).nombre; return `<article class="card post" id="post-${c.id}"><header>${cara(q)}<div><b>${h(q)}</b><small>${cuando(c.creado)}</small></div>${c.persona === S.yo.id ? `<button class="edit" data-a="borraFoto" data-v="${c.id}">Borrar</button>` : ''}</header><img src="${h(c.url || '')}" alt="${h(nombreFoto(c))}" loading="lazy" decoding="async"><div>${c.plato ? `<h2>${h(c.plato)}</h2>` : ''}${L.slice(-3).map(coment).join('')}<button class="edit" data-a="comentar" data-v="${c.id}">${L.length > 3 ? `Ver los ${L.length} comentarios` : 'Comentar'}</button></div></article>` }).join('') || '<div class="card"><b>Todavía no hay fotos</b><small>Sube la primera y les llega un aviso a los demás.</small></div>'}`
+    return `<h1>Fotos</h1>${segFeed('fotos')}<button class="b" data-a="nuevaFoto">${ico('<path d="M4 8.500h3.500L9 6h6l1.500 2.500H20a1 1 0 0 1 1 1V18a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 18V9.500a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.500" r="3.500"/>')}Compartir mi comida</button>
+    ${S.comidas.map((c) => { const L = comentariosDe(c.id), q = per(c.persona).nombre; return `<article class="card post" id="post-${c.id}"><header>${cara(q)}<div><b>${h(q)}</b><small>${cuando(c.creado)}</small></div>${c.persona === S.yo.id ? `<button class="edit" data-a="borraFoto" data-v="${c.id}">Borrar</button>` : ''}</header>${imagen(c.url, nombreFoto(c), 'post-i')}<div>${c.plato ? `<h2>${h(c.plato)}</h2>` : ''}${L.slice(-3).map(coment).join('')}<button class="edit" data-a="comentar" data-v="${c.id}">${L.length > 3 ? `Ver los ${L.length} comentarios` : 'Comentar'}</button></div></article>` }).join('') || '<div class="card"><b>Todavía no hay fotos</b><small>Sube la primera y les llega un aviso a los demás.</small></div>'}`
+  },
+  recetario(id) {
+    const r = id && recetasTodas().find((x) => x.id === id)
+    if (!r) return `<h1>Recetario</h1>${segFeed('recetario')}<button class="b" data-a="nuevaReceta" data-v="">Subir una receta</button>
+    <input type="search" name="buscaR" data-b="buscaR" placeholder="Buscar receta o ingrediente" aria-label="Buscar receta o ingrediente" value="${h(buscaR)}" autocomplete="off">
+    ${segm('filtroR', [['todas', 'Todas'], ['nuestras', 'Nuestras'], ['menu', 'Del menú']], filtroR)}
+    <div class="recs" id="recs">${tarjetas()}</div>`
+    const k = 'rec' + r.id, hayTm = r.pasos.some((p) => p.tm), fila = (x, i, c) => `<button class="toca" data-a="visto" data-v="${k}|${c}${i}" aria-pressed="${vistos.has(`${k}|${c}${i}`)}"><i>${c === 'p' ? `<span>${i + 1}</span>` : ''}${TIC}</i><span>${hn(x)}</span></button>`
+    return `<a class="volver" href="#recetario">‹ Recetario</a>
+    <article class="card plato recg">${r.persona ? r.url ? imagen(r.url, r.nombre, 'grande') : '' : platoDe(r.nombre)}<div><h1>${h(r.nombre)}</h1><div class="autor">${r.persona ? `${cara(per(r.persona).nombre)}<span>Receta de <b>${h(per(r.persona).nombre)}</b></span>` : '<span>Del menú de la casa</span>'}</div>${r.min || r.cuanto ? `<p class="m">${[r.min ? duracion(r.min) : '', r.cuanto].filter(Boolean).map(h).join(' · ')}</p>` : ''}</div></article>
+    ${r.i.length ? `<section><h2>Ingredientes</h2><div class="card lista">${r.i.map((x, i) => fila(x, i, 'i')).join('')}</div></section>` : ''}
+    ${r.pasos.length ? `<section><h2>Pasos</h2>${hayTm ? segm('tm', [['1', 'Con Thermomix'], ['', 'Sin Thermomix']], tm ? '1' : '') : ''}<div class="card lista pasos">${r.pasos.map((p, i) => fila(tm && p.tm ? p.tm : p.x, i, 'p')).join('')}</div></section>` : ''}
+    ${r.v ? video(r.v) : ''}
+    ${r.persona === S.yo.id ? `<div class="fila"><button class="b s" data-a="nuevaReceta" data-v="${r.id.slice(1)}">Editar</button><button class="b r" data-a="borraReceta" data-v="${r.id.slice(1)}">Borrar</button></div>` : ''}`
   },
   ajustes() {
     const mio = colorDe(S.yo.nombre), L = propios()
@@ -261,17 +313,19 @@ const V = {
   },
   habitos() {
     const si = (p, f, k) => S.habitos.some((x) => x.persona === p && x.fecha === f && x.habito === k)
-    const [a, z] = rango(), dias = []; for (let f = a; f <= z; f = mas(f, 1)) dias.push(f)
+    const [a, z] = rango(), DD = []; for (let f = a; f <= z; f = mas(f, 1)) DD.push(f)
     const t = modo === 'semana' ? (a === domingo(hoy()) ? 'Esta semana' : `${corta(a).slice(4)} al ${corta(z).slice(4)}`) : `${ML[F(a).getMonth()]} ${F(a).getFullYear()}`.replace(/^./, (c) => c.toUpperCase())
     const cel = (p, f, x) => `<i style="${si(p, f, x[0]) ? 'background:' + x[3] : ''}"></i>`
     return `<div class="top"><h1>Hábitos</h1><span class="m">${h(S.yo.nombre)} · hoy</span></div>
     ${toggles()}
+    <button class="mas" data-a="editaHabito" data-v="">+ Agregar un hábito tuyo</button>
+    ${rachas()}
     ${segm('modo', [['semana', 'Semana'], ['mes', 'Mes']], modo)}
     <div class="pag"><button data-a="corre" data-v="-1" aria-label="Anterior">‹</button><h2>${t}</h2><button data-a="corre" data-v="1" aria-label="Siguiente" ${z >= hoy() ? 'disabled' : ''}>›</button></div>
     ${modo === 'semana' ? `<div class="ley">${habDe(S.yo.id).map((x) => `<span><i style="background:${x[3]}"></i>${h(x[2])}</span>`).join('')}</div>` : ''}
-    ${S.personas.map((p) => { const HAB = habDe(p.id), n = (k) => dias.filter((f) => si(p.id, f, k)).length; const tot = HAB.reduce((s, x) => s + n(x[0]), 0)
-      return modo === 'semana' ? `<section class="card per"><div><b>${h(p.nombre)}</b><span class="m">${plural(tot, 'marca', 'marcas')}</span></div><div class="dias" role="img" aria-label="${HAB.map((x) => `${h(x[2])} ${plural(n(x[0]), 'día', 'días')}`).join(', ')}">${dias.map((f) => `<div class="${f === hoy() ? 'hoy' : ''}">${HAB.map((x) => cel(p.id, f, x)).join('')}${dow(f)[0]}</div>`).join('')}</div></section>`
-        : `<section class="card"><b style="font-size:18px">${h(p.nombre)}</b>${HAB.map((x) => `<div class="mesh ${HAB.length > 3 ? 'lg' : ''}"><span>${h(x[2])}</span><span class="tira" aria-hidden="true">${dias.map((f) => cel(p.id, f, x)).join('')}</span><span>${plural(n(x[0]), 'día', 'días')}</span></div>`).join('')}</section>` }).join('')}`
+    ${S.personas.map((p) => { const HAB = habDe(p.id), n = (k) => DD.filter((f) => si(p.id, f, k)).length; const tot = HAB.reduce((s, x) => s + n(x[0]), 0)
+      return modo === 'semana' ? `<section class="card per"><div><b>${h(p.nombre)}</b><span class="m">${plural(tot, 'marca', 'marcas')}</span></div><div class="dias" role="img" aria-label="${HAB.map((x) => `${h(x[2])} ${plural(n(x[0]), 'día', 'días')}`).join(', ')}">${DD.map((f) => `<div class="${f === hoy() ? 'hoy' : ''}">${HAB.map((x) => cel(p.id, f, x)).join('')}${dow(f)[0]}</div>`).join('')}</div></section>`
+        : `<section class="card"><b style="font-size:18px">${h(p.nombre)}</b>${HAB.map((x) => `<div class="mesh ${HAB.length > 3 ? 'lg' : ''}"><span>${h(x[2])}</span><span class="tira" aria-hidden="true">${DD.map((f) => cel(p.id, f, x)).join('')}</span><span>${plural(n(x[0]), 'día', 'días')}</span></div>`).join('')}</section>` }).join('')}`
   }
 }
 // Tarjeta grande del día: dibujo, quién, cuánto rato y avance
@@ -312,9 +366,9 @@ const hojaMes = () => { const T = diasMes(semana), W = []; T.forEach((d, i) => (
 const ultima = (id) => S.compras.filter((c) => c.producto === id && c.comprado).map((c) => c.comprado).sort().pop()
 const hace = (f) => { const n = Math.round((F(hoy()) - F(f)) / 864e5); return n <= 0 ? 'hoy' : n === 1 ? 'ayer' : `hace ${n} días` }
 
-const NAV = { ajustes: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.300"/><circle cx="9" cy="17" r="2.300"/>', fotos: '<path d="M4 8.500h3.500L9 6h6l1.500 2.500H20a1 1 0 0 1 1 1V18a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 18V9.500a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.500" r="3.500"/>', inicio: '<path d="M4 11l8-7 8 7v8a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 19zM10 20v-6h4v6"/>', menu: '<rect x="4" y="5" width="16" height="15.500" rx="3"/><path d="M4 10h16M8.500 3v4M15.500 3v4"/>', cocina: '<path d="M5 10h14v7a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3zM2.500 12H5M19 12h2.500M8 7h8M12 7V4.500"/>', compras: '<path d="M4 9.500h16l-1.600 9a2 2 0 0 1-2 1.500H7.600a2 2 0 0 1-2-1.500zM8 9.500L11 4M16 9.500L13 4M10 13v3.500M14 13v3.500"/>', habitos: '<path d="M12 20s-7.500-4.500-7.500-10A4.200 4.200 0 0 1 12 7.500 4.200 4.200 0 0 1 19.500 10c0 5.500-7.500 10-7.500 10z"/>' }
+const NAV = { recetario: '<path d="M6 3.500h11.500a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H6.500a2 2 0 0 1-2-2V5a1.500 1.500 0 0 1 1.500-1.500zM4.500 18.500a2 2 0 0 1 2-2h12M9 7v2.500a1.500 1.500 0 0 0 3 0V7M10.500 11v2.500M15 7v6.500"/>', ajustes: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.300"/><circle cx="9" cy="17" r="2.300"/>', fotos: '<path d="M4 8.500h3.500L9 6h6l1.500 2.500H20a1 1 0 0 1 1 1V18a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 18V9.500a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.500" r="3.500"/>', inicio: '<path d="M4 11l8-7 8 7v8a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 19zM10 20v-6h4v6"/>', menu: '<rect x="4" y="5" width="16" height="15.500" rx="3"/><path d="M4 10h16M8.500 3v4M15.500 3v4"/>', cocina: '<path d="M5 10h14v7a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3zM2.500 12H5M19 12h2.500M8 7h8M12 7V4.500"/>', compras: '<path d="M4 9.500h16l-1.600 9a2 2 0 0 1-2 1.500H7.600a2 2 0 0 1-2-1.500zM8 9.500L11 4M16 9.500L13 4M10 13v3.500M14 13v3.500"/>', habitos: '<path d="M12 20s-7.500-4.500-7.500-10A4.200 4.200 0 0 1 12 7.500 4.200 4.200 0 0 1 19.500 10c0 5.500-7.500 10-7.500 10z"/>' }
 const quieto = matchMedia('(prefers-reduced-motion:reduce)')
-let antes = '', navDe = ''
+let antes = '', actAntes = '', navDe = ''
 const valores = new Map()
 // Barras y selectores parten de su valor anterior y se deslizan al nuevo
 function deslizar() { const L = main.querySelectorAll('[data-mv]'); L.forEach((e) => { e.style.setProperty('--v', valores.get(e.dataset.mv) ?? (e.classList.contains('seg') ? e.dataset.val : 0)) }); void main.offsetWidth; L.forEach((e) => { e.classList.add('mueve'); e.style.setProperty('--v', e.dataset.val); valores.set(e.dataset.mv, e.dataset.val) }) }
@@ -325,25 +379,38 @@ function fiesta(x, y, n = 18) {
 function pinta() {
   if (!S) return
   if (ultimoHoy !== hoy()) { if (corre === ultimoHoy) corre = hoy(); ultimoHoy = hoy() }
-  const v = location.hash.slice(1) || 'inicio', [k0, ...res] = v.split('-'), padre = { dia: 'menu', receta: 'cocina' }, k = Object.hasOwn(V, k0) && (k0 === 'ajustes' || vistas().some((x) => x[0] === (padre[k0] || k0))) ? k0 : 'inicio', act = k === 'ajustes' && !vistas().some((x) => x[0] === k) ? 'inicio' : padre[k] || k
+  const v = location.hash.slice(1) || 'inicio', [k0, ...res] = v.split('-'), padre = { dia: 'menu', receta: 'cocina', recetario: 'fotos' }, hay = (x) => vistas().some((y) => y[0] === x), k = Object.hasOwn(V, k0) && (['ajustes', 'recetario'].includes(k0) || hay(padre[k0] || k0)) ? k0 : 'inicio', act = hay(k) ? k : k === 'ajustes' ? 'inicio' : padre[k] || k
   const cx = $('.chips')?.scrollLeft, foco = main.contains(document.activeElement) && document.activeElement.dataset, mismo = antes.split('-')[0] === 'cocina' && k === 'cocina'
   main.innerHTML = V[k](res.join('-')); tema(S.yo.nombre); main.className = ''
   const c = $('.chips'); if (c) { if (cx != null && antes === v) c.scrollLeft = cx; else { const s = $('[aria-pressed=true]', c); if (s) c.scrollLeft = s.offsetLeft - 20 } }
   if (navDe !== S.yo.nombre) { navDe = S.yo.nombre; $('div', nav).innerHTML = vistas().map((x) => `<a href="#${x[0]}" ${x[0] === 'fotos' ? 'class="centro"' : ''}>${ico(NAV[x[0]])}${x[1]}</a>`).join('') }
   nav.hidden = false; nav.querySelectorAll('a').forEach((a) => (a.hash === '#' + act ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')))
-  if (antes !== v) { void main.offsetWidth; main.className = mismo ? 'cambia' : 'entra'; if (!mismo) scrollTo(0, 0); if (k === 'fotos' && res[0]) $(`#post-${CSS.escape(res[0])}`)?.scrollIntoView() }
+  if (antes !== v) { void main.offsetWidth; const L = vistas().map((x) => x[0]), hija = (x) => ['dia', 'receta'].includes(x.split('-')[0]) || /^recetario-/.test(x), lado = hija(v) !== hija(antes) ? (hija(v) ? 1 : -1) : Math.sign(L.indexOf(act) - L.indexOf(actAntes)); main.style.setProperty('--dx', `${lado * 26}px`); main.style.setProperty('--dy', lado ? '0px' : '14px'); main.className = mismo ? 'cambia' : 'entra'; if (!mismo) scrollTo(0, 0); if (k === 'fotos' && res[0]) $(`#post-${CSS.escape(res[0])}`)?.scrollIntoView() }
+  else if (foco && foco.b) { const e = $(`[name=${foco.b}]`, main); if (e) { e.focus({ preventScroll: true }); e.setSelectionRange?.(e.value.length, e.value.length) } }
   else if (foco?.a) main.querySelector(`[data-a="${foco.a}"][data-v="${CSS.escape(foco.v ?? '')}"]`)?.focus({ preventScroll: true })
   deslizar()
   if (tocado) { main.querySelectorAll(`[data-v="${CSS.escape(tocado)}"][aria-pressed=true]`).forEach((e) => e.classList.add('pop')); tocado = null }
-  antes = v
+  antes = v; actAntes = act
 }
+// Al llegar a una meta: la llama crece y se cuentan los días
+const celebrados = new Set()
+function logro(k, n) {
+  const x = S && habDe(S.yo.id).find((y) => y[0] === k); if (!x || dlg.open || celebrados.has(k + n + hoy())) return
+  celebrados.add(k + n + hoy())
+  abrir('', `<div class="logro">${LLAMA}<strong>${n}</strong><h2>${n} días seguidos</h2><p>${h(x[2])}. ${n < 7 ? 'Vas muy bien.' : n < 30 ? 'Ya es costumbre.' : 'Qué constancia.'} La próxima meta son ${METAS.find((m) => m > n) || n + 100}.</p><button class="b" data-a="cerrar">Seguir</button></div>`)
+  const s = $('.logro strong'); if (!quieto.matches) { const t0 = performance.now(), paso = (t) => { const p = Math.min(1, (t - t0) / 700); s.textContent = Math.max(1, Math.round(n * (1 - (1 - p) ** 3))); if (p < 1) requestAnimationFrame(paso) }; requestAnimationFrame(paso) }
+  fiesta(innerWidth / 2, innerHeight * 0.45, 34)
+}
+const esqueleto = () => { main.className = ''; main.innerHTML = '<div class="esq" style="height:58px;width:62%"></div><div class="esq" style="height:260px"></div><div class="esq" style="height:112px"></div><div class="esq" style="height:112px"></div><p class="oculto" role="status">Cargando</p>' }
 async function cargar(todo) {
-  if (todo || !S) S = { ...(await datos.todo()), habitos: S?.habitos || [] }
+  if (todo || !S) S = { ...(await datos.todo()), habitos: S?.habitos || [], rachas: S?.rachas || [] }
   const [a, z] = rango(), i = a < domingo(hoy()) ? a : domingo(hoy()), f = z > hoy() ? z : hoy()
-  S.habitos = await datos.habitos(i, f); habRango = a + z; pinta()
+  const [H, r] = await Promise.all([datos.habitos(i, f), datos.rachas(hoy()).catch(() => [])]); S.habitos = H; S.rachas = r; habRango = a + z; pinta()
 }
 
-const abrir = (t, x) => { dlg.innerHTML = `<div><div class="top" style="align-items:center"><h2>${t}</h2><button class="cerrar" data-a="cerrar" aria-label="Cerrar">×</button></div>${x}</div>`; if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0 }
+const cierraYa = HTMLDialogElement.prototype.close.bind(dlg)
+let saliendo; dlg.close = () => { if (!dlg.open || saliendo) return; if (quieto.matches) return cierraYa(); dlg.classList.add('sale'); saliendo = setTimeout(() => { saliendo = 0; dlg.classList.remove('sale'); cierraYa() }, 190) }
+const abrir = (t, x) => { clearTimeout(saliendo); saliendo = 0; dlg.classList.remove('sale'); dlg.innerHTML = `<div><div class="top" style="align-items:center"><h2>${t}</h2><button class="cerrar" data-a="cerrar" aria-label="Cerrar">×</button></div>${x}</div>`; if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0 }
 const campo = (n, t, v = '', x = '') => `<label>${t}<input name="${n}" value="${h(v)}" ${x}></label>`
 function buscar(q = '') {
   const tienda = viaje?.split('|')[1] || 'super', f = $('[name=para]', dlg)?.value, nn = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
@@ -368,7 +435,7 @@ const A = {
   quien: async (v) => { if (datos.demo && v) { datos.persona(v); location.hash = 'inicio'; await inicio() } else entrar(v) },
   cerrar: () => dlg.close(), salir: async () => { await datos.salir().catch(() => {}); S = null; antes = ''; try { localStorage.removeItem('quien') } catch {} entrar() },
   modo: (v) => { modo = v; corre = hoy(); cargar() }, corre: (v) => { const d = F(corre); if (modo === 'semana') corre = mas(corre, 7 * v); else corre = iso(new Date(d.getFullYear(), d.getMonth() + +v, 1)); if (corre > hoy()) corre = hoy(); cargar().catch(() => avisar('Sin conexión')) },
-  habito: (k) => { const x = { persona: S.yo.id, fecha: hoy(), habito: k }, i = S.habitos.findIndex((y) => y.persona === x.persona && y.fecha === x.fecha && y.habito === k), on = i < 0; tocado = k; if (on && habDe(S.yo.id).every((y) => y[0] === k || S.habitos.some((z) => z.persona === x.persona && z.fecha === x.fecha && z.habito === y[0]))) fiesta(innerWidth / 2, innerHeight * 0.45, 30); guardar(() => (on ? S.habitos.push(x) : S.habitos.splice(i, 1)), () => datos.habito(x, on)) },
+  habito: (k) => { const x = { persona: S.yo.id, fecha: hoy(), habito: k }, i = S.habitos.findIndex((y) => y.persona === x.persona && y.fecha === x.fecha && y.habito === k), on = i < 0; tocado = k; const antes_ = racha(k).n; if (on && METAS.includes(antes_ + 1)) setTimeout(() => logro(k, antes_ + 1), 450); else if (on && habDe(S.yo.id).every((y) => y[0] === k || S.habitos.some((z) => z.persona === x.persona && z.fecha === x.fecha && z.habito === y[0]))) fiesta(innerWidth / 2, innerHeight * 0.45, 30); guardar(() => (on ? S.habitos.push(x) : S.habitos.splice(i, 1)), () => datos.habito(x, on)) },
   comprar: (v) => { const c = S.compras.find((x) => x.id == v), n = c.comprado ? { comprado: null, por: null } : { comprado: hoy(), por: S.yo.nombre }; tocado = v; guardar(() => Object.assign(c, n), () => datos.cambia('compras', c.id, n)) },
   cambiar: (v) => { const d = D(v); abrir(`Cambiar la cena del ${dow(v).toLowerCase()}`, `<p class="m">${h(d.cena)}. ¿Por cuál la cambias?</p><div class="lista">${otras(d).map((o) => `<button class="item" data-a="swap" data-v="${v}|${o.fecha}"><div></div><div><b>${h(o.cena)}</b><small>${corta(o.fecha)} · ${o.minutos} min · cocina ${h(o.cocina)}</small></div></button>`).join('')}</div><p class="m">Quien cocina cada plato se cambia junto con él. El aviso para sacar del freezer se ajusta solo.</p>`) },
   swap: (v) => { const [a, b] = v.split('|'), x = D(a), y = D(b); dlg.close(); guardar(() => { for (const k of ['cena', 'cena_corto', 'cena_alt', 'cena_kcal', 'cena_prot', 'receta', 'minutos', 'cocina', 'baja']) [x[k], y[k]] = [y[k], x[k]] }, () => datos.cenas(a, b), 'Cenas cambiadas') },
@@ -379,9 +446,17 @@ const A = {
   poner: (v) => poner(+v),
   crear: () => { const f = $('[name=para]', dlg).value, q = $('[name=q]', dlg).value; abrir('Producto nuevo', `<form data-f="crear" style="display:grid;gap:14px"><input type="hidden" name="para" value="${h(f)}">${campo('nombre', 'Producto', q, 'required')}${campo('marca', 'Marca')}${campo('cantidad', 'Cantidad', '1', 'required')}<label>Foto de referencia<input type="file" name="foto" accept="image/*"></label><button class="b">Crear y agregar</button></form>`) },
   color: (v) => { if (!valido(v)) return; guardar(() => { S.yo.color = v; const p = S.personas.find((x) => x.id === S.yo.id); if (p) p.color = v }, () => datos.color(v), 'Color guardado') },
-  editaHabito: (v) => { const x = v && S.habitos_propios.find((y) => y.id == v); abrir(x ? 'Editar hábito' : 'Agregar hábito', `<form data-f="habitoPropio" data-v="${v}" style="display:grid;gap:14px">${campo('nombre', 'Nombre', x ? x.nombre : '', 'maxlength="24" required autocomplete="off" placeholder="Ej: leer"')}<fieldset class="iconos"><legend>Ícono</legend>${Object.keys(DIB).map((k) => `<label aria-label="${DIB[k][0]}"><input type="radio" name="icono" value="${k}" ${k === (x ? icoHab(x) : 'estrella') ? 'checked' : ''}><span>${ico(DIB[k][1])}</span></label>`).join('')}</fieldset><button class="b">Guardar</button>${x ? `<button type="button" class="b r" data-a="borraHabito" data-v="${v}">Borrar hábito</button>` : ''}</form>`) },
+  editaHabito: (v) => { const x = v && S.habitos_propios.find((y) => y.id == v), t = x ? tintaDe(x, S.habitos_propios.indexOf(x)) : TINTAS[S.habitos_propios.length % TINTAS.length]; abrir(x ? 'Editar hábito' : 'Agregar hábito', `<form data-f="habitoPropio" data-v="${v}" style="display:grid;gap:16px;--hc:${t};--ht:${encima(t)}">${campo('nombre', 'Nombre', x ? x.nombre : '', 'maxlength="24" required autocomplete="off" placeholder="Ej: leer"')}<fieldset class="iconos"><legend>Ícono</legend>${Object.keys(DIB).map((k) => `<label aria-label="${DIB[k][0]}"><input type="radio" name="icono" value="${k}" ${k === (x ? icoHab(x) : 'estrella') ? 'checked' : ''}><span>${ico(DIB[k][1])}</span></label>`).join('')}</fieldset><fieldset class="iconos tintas"><legend>Color del ícono</legend>${TINTAS.map((k, i) => `<label aria-label="Color ${i + 1}"><input type="radio" name="color" value="${k}" ${k === t ? 'checked' : ''}><span style="background:${k};--on:${encima(k)}">${TIC}</span></label>`).join('')}</fieldset><button class="b">Guardar</button>${x ? `<button type="button" class="b r" data-a="borraHabito" data-v="${v}">Borrar hábito</button>` : ''}</form>`) },
   borraHabito: (v) => { const x = S.habitos_propios.find((y) => y.id == v); abrir(`¿Borrar ${h(x.nombre)}?`, `<p>Se borran también los días que marcaste.</p><div class="fila"><button class="b s" data-a="cerrar">No</button><button class="b" data-a="siBorraHabito" data-v="${v}">Borrar</button></div>`) },
   siBorraHabito: (v) => { dlg.close(); guardar(() => { S.habitos_propios = S.habitos_propios.filter((x) => x.id != v); S.habitos = S.habitos.filter((x) => x.habito !== 'p' + v) }, () => datos.borra('habitos_propios', +v), 'Hábito borrado') },
+  filtroR: (v) => { filtroR = v; pinta() },
+  nuevaReceta: (v) => {
+    const r = v && S.recetario.find((x) => x.id == v); let b = {}; if (!r) try { b = JSON.parse(localStorage.borrador || '{}') } catch {}
+    const d = r || b, area = (n, t, p) => `<label>${t}<textarea name="${n}" rows="5" maxlength="5000" placeholder="${p}">${h(d[n] || '')}</textarea></label>`
+    abrir(r ? 'Editar receta' : 'Subir una receta', `<form data-f="receta" data-v="${v}" style="display:grid;gap:14px">${campo('nombre', 'Nombre', d.nombre, 'maxlength="80" required autocomplete="off"')}<label class="sacar">Foto<span id="previa">${r?.url ? `<img src="${h(r.url)}" alt="Foto actual">` : 'Toca para sacar o elegir una foto'}</span><input type="file" name="foto" accept="image/*"></label><div class="fila">${campo('porciones', 'Porciones', d.porciones || '', 'type="number" min="1" max="50" inputmode="numeric"')}${campo('minutos', 'Minutos', d.minutos || '', 'type="number" min="1" max="1440" inputmode="numeric"')}</div>${area('ingredientes', 'Ingredientes, uno por línea', '3 huevos&#10;1 taza de harina')}${area('pasos', 'Pasos, uno por línea', 'Bate los huevos&#10;Mezcla con la harina')}<button class="b">Guardar</button></form>`)
+  },
+  borraReceta: (v) => abrir('¿Borrar esta receta?', `<p>Se borra para todos.</p><div class="fila"><button class="b s" data-a="cerrar">No</button><button class="b" data-a="siBorraReceta" data-v="${v}">Borrar</button></div>`),
+  siBorraReceta: (v) => { const r = S.recetario.find((x) => x.id == v); dlg.close(); location.hash = 'recetario'; guardar(() => (S.recetario = S.recetario.filter((x) => x.id != v)), () => datos.borraReceta(r), 'Receta borrada') },
   nuevaFoto: () => abrir('Compartir mi comida', `<form data-f="comida" style="display:grid;gap:14px"><label class="sacar"><span id="previa">Toca para sacar o elegir una foto</span><input type="file" name="foto" accept="image/*" required></label>${campo('plato', '¿Qué es?', '', 'maxlength="80" placeholder="Ej: fajitas de pavo" autocomplete="off"')}<p class="m">La ven los que están en la app, y les llega un aviso.</p><button class="b">Compartir</button></form>`),
   comentar: (v) => { const c = S.comidas.find((x) => x.id == v); if (!c) return; abrir(h(nombreFoto(c)), `<div class="cms">${comentariosDe(c.id).map(coment).join('') || '<p class="m">Todavía no hay comentarios.</p>'}</div><form data-f="comentario" data-v="${c.id}" style="display:grid;gap:14px">${campo('texto', 'Tu comentario', '', 'maxlength="300" required autocomplete="off"')}<button class="b">Comentar</button></form>`) },
   borraFoto: (v) => abrir('¿Borrar esta foto?', `<p>Se borra para todos, con sus comentarios.</p><div class="fila"><button class="b s" data-a="cerrar">No</button><button class="b" data-a="siBorraFoto" data-v="${v}">Borrar</button></div>`),
@@ -403,7 +478,13 @@ const A = {
 // Papelitos cuando se completa todo lo del día
 function celebra(k) { const [f, t, id] = k.split('|'), d = D(f); if (!d) return; if (t === 'c') { const x = R(d.receta).tandas.find((y) => y.id === id), q = x.q || d.cocina; if (d.cocina && listas(d, q) < mias(d, q).length) return } else if (tareas(f).some((x) => x.q === S.yo.nombre && (x.coc ? !x.fin : !hecho(x.k)))) return; fiesta(innerWidth / 2, innerHeight * 0.4, 30) }
 const FORM = {
-  habitoPropio: async (f, v) => { const n = { nombre: f.nombre.value.trim(), icono: f.icono.value }; if (!n.nombre) throw new Error('vacío'); if (v) { await datos.cambia('habitos_propios', +v, n); Object.assign(S.habitos_propios.find((x) => x.id == v), n) } else { const x = await datos.agrega('habitos_propios', n); if (!S.habitos_propios.some((y) => y.id === x.id)) S.habitos_propios.push(x) } },
+  receta: async (f, v) => {
+    const n = { nombre: f.nombre.value.trim(), porciones: +f.porciones.value || null, minutos: +f.minutos.value || null, ingredientes: f.ingredientes.value.trim(), pasos: f.pasos.value.trim() }, a = f.foto.files[0], b = a && (await achicar(a, 1080, 0.76)), r = v && S.recetario.find((x) => x.id == v)
+    if (!n.nombre) throw new Error('vacío')
+    const x = await datos.guardaReceta(r, b, n); if (r) Object.assign(S.recetario.find((y) => y.id == v) || r, x); else { if (!S.recetario.some((y) => y.id === x.id)) S.recetario.unshift(x); try { localStorage.removeItem('borrador') } catch {} }
+    location.hash = 'recetario-u' + x.id
+  },
+  habitoPropio: async (f, v) => { const n = { nombre: f.nombre.value.trim(), icono: f.icono.value, color: f.color.value }; if (!n.nombre) throw new Error('vacío'); if (v) { await datos.cambia('habitos_propios', +v, n); Object.assign(S.habitos_propios.find((x) => x.id == v), n) } else { const x = await datos.agrega('habitos_propios', n); if (!S.habitos_propios.some((y) => y.id === x.id)) S.habitos_propios.push(x) } },
   comida: async (f) => { const c = await datos.subeComida(await achicar(f.foto.files[0], 1080, 0.76), f.plato.value.trim()); if (!S.comidas.some((x) => x.id === c.id)) S.comidas.unshift(c); location.hash = 'fotos' },
   comentario: async (f, v) => { const c = await datos.agrega('comentarios', { comida: +v, texto: f.texto.value.trim() }); if (!S.comentarios.some((x) => x.id === c.id)) S.comentarios.push(c) },
   editar: async (f, v) => { const c = S.compras.find((x) => x.id == v), p = P(c.producto), n = { cantidad: f.cantidad.value.trim(), nota: f.nota.value.trim() }, m = { marca: f.marca.value.trim() }; await foto(f, m); await datos.cambia('productos', p.id, m); await datos.cambia('compras', c.id, n); Object.assign(p, m); Object.assign(c, n); await urls(m, p) },
@@ -414,6 +495,12 @@ const urls = async (n, p) => { if (n.foto) p.url = await datos.url(n.foto) }
 
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (b) A[b.dataset.a](b.dataset.v, b); else if (e.target === dlg) dlg.close() })
 document.addEventListener('input', (e) => { if (e.target.name === 'q') buscar(e.target.value); if (e.target.name === 'para' && $('#res')) buscar($('[name=q]', dlg).value) })
+document.addEventListener('input', (e) => {
+  const f = e.target.closest?.('[data-f=receta]')
+  if (f && !f.dataset.v) try { localStorage.borrador = JSON.stringify(Object.fromEntries(['nombre', 'porciones', 'minutos', 'ingredientes', 'pasos'].map((k) => [k, f[k].value]))) } catch {}
+  if (e.target.name === 'buscaR') { buscaR = e.target.value; $('#recs').innerHTML = tarjetas() }
+  if (e.target.name === 'color') { e.target.form.style.setProperty('--hc', e.target.value); e.target.form.style.setProperty('--ht', encima(e.target.value)) }
+})
 document.addEventListener('change', (e) => { const a = e.target.name === 'foto' && $('#previa') && e.target.files[0]; if (a) { const u = URL.createObjectURL(a), i = new Image(); i.alt = 'Tu foto'; i.onload = () => URL.revokeObjectURL(u); i.src = u; $('#previa').replaceChildren(i) } })
 document.addEventListener('submit', async (e) => {
   e.preventDefault(); const f = e.target, b = $('.b', f); b.disabled = true
@@ -426,13 +513,13 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
 
 const previo = () => { try { return localStorage.quien } catch {} }
 function entrar(q) {
-  dlg.open && dlg.close(); nav.hidden = true; tema(q); main.className = 'entrar entra'
+  dlg.open && cierraYa(); nav.hidden = true; tema(q); main.className = 'entrar entra'
   main.innerHTML = q ? `<button class="volver" data-a="quien" data-v="">‹ No soy ${h(q)}</button><h1>Hola, ${h(q)}</h1><p class="m">Pon tu clave. Este celular la recuerda, así que es solo una vez.</p><form data-f="entrar" class="card" style="display:grid;gap:14px"><input type="text" name="usuario" autocomplete="username" value="${h(q)}" hidden><label>Tu clave<input type="password" name="clave" autocomplete="current-password" required></label><p class="err" role="alert"></p><button class="b">Entrar</button></form>`
     : `<h1>¿Quién eres?</h1><p class="m">La app se arma con lo que te toca a ti.</p><div class="quien">${datos.quienes.map((n) => `<button class="card" data-a="quien" data-v="${n}"><span style="background:${colorDe(n)};color:${encima(colorDe(n))}">${n[0]}</span><b>${n}</b></button>`).join('')}</div>`
   if (q) $('[name=clave]').focus()
 }
 async function inicio() {
-  viaje = null; semana = null; parte = ''; vistos.clear(); valores.clear(); S = null; await cargar(true); tm = S.yo.nombre !== 'Balti';  datos.alCambiar(refresca)
+  viaje = null; semana = null; parte = ''; vistos.clear(); valores.clear(); buscaR = ''; filtroR = 'todas'; S = null; nav.hidden = true; esqueleto(); await cargar(true); tm = S.yo.nombre !== 'Balti';  datos.alCambiar(refresca)
   if (datos.demo) avisosOn = false
   else { const s = 'serviceWorker' in navigator && 'PushManager' in window && (await Promise.race([navigator.serviceWorker.ready, new Promise((r) => setTimeout(r, 2500))])); const u = s && (await s.pushManager.getSubscription()); if (u && Notification.permission === 'granted') { avisosOn = true; datos.celular(u.toJSON()).catch(() => (avisosOn = false)) } else avisosOn = false }
   pinta()
@@ -440,6 +527,6 @@ async function inicio() {
 ;(async () => {
   if (!datos.demo && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(console.error)
   if (!datos.listo) { main.className = 'entrar'; main.innerHTML = '<h1>Falta conectar la web</h1><p class="m">Completa config.js con los dos datos de Supabase.</p>'; return }
-  try { if (await datos.sesion()) await inicio(); else entrar(previo()) } catch (e) { console.error(e); if (e.message === 'casa') { await datos.salir(); entrar() } else { main.innerHTML = '<h1>Sin conexión</h1><p class="m">No pude cargar los datos.</p><button class="b" onclick="location.reload()">Probar de nuevo</button>' } }
+  try { if (await datos.sesion()) { tema(previo()); await inicio() } else entrar(previo()) } catch (e) { console.error(e); if (e.message === 'casa') { await datos.salir(); entrar() } else { main.innerHTML = '<h1>Sin conexión</h1><p class="m">No pude cargar los datos.</p><button class="b" onclick="location.reload()">Probar de nuevo</button>' } }
 })()
 }

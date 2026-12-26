@@ -1,0 +1,102 @@
+// Función "avisos": revisa la hora de Chile y manda las notificaciones que tocan.
+import { createClient } from 'npm:@supabase/supabase-js@2'
+import webpush from 'npm:web-push@3.6.7'
+
+// LOGICA-INICIO
+const masDias = (f, n) => new Date(Date.parse(f + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10)
+function queAvisar(fecha, hora, dias, compras, recetas) {
+  const r = [], hoy = dias.find((d) => d.fecha === fecha)
+  const quienes = (t) => (t ? t.split(' y ') : [])
+  const faltan = (t) => compras.filter((c) => c.fecha === fecha && c.tienda === t && !c.comprado).length
+  const receta = hoy && recetas.find((x) => x.id === hoy.receta)
+  if (hoy && hoy.cocina && hoy.hora === hora)
+    for (const q of quienes(hoy.cocina)) {
+      const mias = receta && (quienes(hoy.cocina).length > 1 || /^(jue|lun|dom)/.test(receta.id)) ? receta.tandas.filter((t) => !t.q || t.q === q).map((t) => t.n.toLowerCase()) : []
+      r.push({ q, id: 'cocina', t: mias.length ? 'Hoy toca cocinar' : 'Hoy cocinas tú', x: mias.length ? `Te toca: ${mias.join(', ')}.` : `${hoy.cena}. ${hoy.minutos} min.`, u: '#cocina' })
+    }
+  const super_ = faltan('super'), feria = faltan('feria')
+  if (hora === '10:00' && super_) r.push({ q: 'Isi', id: 'super', t: 'Día de supermercado', x: `Hay ${super_} productos en la lista.`, u: '#compras' })
+  if ((hora === '10:00' || hora === '13:00') && feria) r.push({ q: 'Papá', id: 'feria' + hora, t: hora === '10:00' ? 'Hoy es día de feria' : 'No olvides la feria', x: `Hay ${feria} productos en la lista.`, u: '#compras' })
+  if (hora === '21:00' && hoy && hoy.quien_baja) {
+    const b = dias.flatMap((d) => [...(d.baja || []), ...(d.baja_alm || [])].filter((x) => masDias(d.fecha, -x.n) === fecha).map((x) => x.x))
+    if (b.length) r.push({ q: hoy.quien_baja, id: 'freezer', t: 'Sacar del freezer', x: `${b.join(', ').replace(/, ([^,]*)$/, ' y $1').replace(/^./, (c) => c.toUpperCase())}. Déjalo descongelando en el refri.`, u: '#inicio' })
+  }
+  return r
+}
+// Cada uno duerme a su hora (Cote vive en Abu Dhabi): entre las 23:00 y las 8:00 no se le avisa de fotos
+function duerme(momento, zona) {
+  const h = +new Intl.DateTimeFormat('en-GB', { timeZone: zona || 'America/Santiago', hour: '2-digit', hourCycle: 'h23' }).format(momento)
+  return h >= 23 || h < 8
+}
+// Alguien subió su comida: se avisa a todos los demás
+function avisarComida(c, personas) {
+  const f = horaChile(new Date(c.creado)).fecha
+  const de = personas.find((p) => p.id === c.persona)
+  return de ? personas.filter((p) => p.id !== c.persona).map((p) => ({ q: p.nombre, f, zona: p.zona, id: 'comida' + c.id, t: `${de.nombre} compartió su comida`, x: c.plato || 'Toca para verla y comentar.', u: '#fotos-' + c.id })) : []
+}
+function horaChile(ahora) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Santiago', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(ahora).map((x) => [x.type, x.value]))
+  return { fecha: `${p.year}-${p.month}-${p.day}`, hora: `${p.hour}:${+p.minute < 30 ? '00' : '30'}` }
+}
+// LOGICA-FIN
+
+const llave = JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') ?? '{}').default ?? Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+const db = createClient(Deno.env.get('SUPABASE_URL')!, llave, { auth: { persistSession: false } })
+const ok = (r) => { if (r.error) throw r.error; return r.data }
+
+async function llaves() {
+  const lee = async () => Object.fromEntries(ok(await db.from('ajustes').select('clave,valor')).map((x) => [x.clave, x.valor]))
+  let a = await lee()
+  if (!a.vapid_privada) {
+    const k = webpush.generateVAPIDKeys()
+    // una sola fila con ambas, para que nunca queden mezcladas
+    ok(await db.from('ajustes').upsert({ clave: 'vapid_privada', valor: JSON.stringify(k) }, { onConflict: 'clave', ignoreDuplicates: true }))
+    a = await lee()
+  }
+  const k = JSON.parse(a.vapid_privada)
+  if (a.vapid_publica !== k.publicKey) ok(await db.from('ajustes').upsert({ clave: 'vapid_publica', valor: k.publicKey }))
+  return { k, a }
+}
+
+Deno.serve(async (req) => {
+  try {
+    const { k, a } = await llaves()
+    if (req.headers.get('x-reloj') !== a.secreto_reloj) return new Response('No autorizado', { status: 401 })
+    webpush.setVapidDetails(a.url, k.publicKey, k.privateKey)
+    const { fecha, hora } = horaChile(new Date())
+    const cuerpo = await req.json().catch(() => ({})), prueba = cuerpo.prueba === true
+    const personas = ok(await db.from('personas').select('*'))
+    let lista
+    if (prueba) lista = personas.map((p) => ({ q: p.nombre, id: 'prueba' + Date.now(), t: 'Avisos listos', x: 'Las notificaciones de la casa funcionan.', u: '#inicio' }))
+    else if (cuerpo.comida) { const c = ok(await db.from('comidas').select('*').eq('id', cuerpo.comida).maybeSingle()); lista = c ? avisarComida(c, personas).filter((n) => !duerme(new Date(), n.zona)) : [] }
+    else {
+      const dias = ok(await db.from('dias').select('*').gte('fecha', fecha).lte('fecha', masDias(fecha, 3)))
+      const compras = ok(await db.from('compras').select('fecha,tienda,comprado').eq('fecha', fecha))
+      const recetas = ok(await db.from('recetas').select('id,tandas'))
+      lista = queAvisar(fecha, hora, dias, compras, recetas)
+      // Al despertar llegan las fotos que se subieron mientras dormía
+      const noche = await db.from('comidas').select('*').gte('creado', new Date(Date.now() - 10 * 36e5).toISOString()).order('creado')
+      for (const c of noche.data ?? []) lista.push(...avisarComida(c, personas).filter((n) => duerme(new Date(c.creado), n.zona) && !duerme(new Date(), n.zona)))
+    }
+    let enviados = 0, fallas = 0
+    for (const n of lista) {
+      const p = personas.find((x) => x.nombre === n.q)
+      if (!p) continue
+      const cel = ok(await db.from('celulares').select('*').eq('persona', p.id))
+      if (!cel.length) continue
+      const { error } = await db.from('avisos_enviados').insert({ clave: `${n.f || fecha} ${n.id} ${n.q}` })
+      if (error) continue // ya se envió
+      for (const c of cel) {
+        try {
+          await webpush.sendNotification({ endpoint: c.endpoint, keys: c.llaves }, JSON.stringify({ t: n.t, x: n.x, u: n.u }), { TTL: 7200, urgency: 'high' })
+          enviados++
+        } catch (e) {
+          fallas++
+          if (e.statusCode === 404 || e.statusCode === 410) await db.from('celulares').delete().eq('endpoint', c.endpoint)
+          else console.error('No se pudo enviar', e.statusCode, e.body)
+        }
+      }
+    }
+    return Response.json({ fecha, hora, enviados, fallas })
+  } catch (e) { console.error(e); return new Response('Error', { status: 500 }) }
+})

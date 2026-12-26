@@ -1,4 +1,4 @@
-const V = 'casa-21', A = ['./', 'index.html', 'estilo.css', 'art.js', 'supabase.js', 'conexion.js', 'app.js', 'config.js', 'manifest.webmanifest', 'icono-192.png']
+const V = 'casa-22', A = ['./', 'index.html', 'estilo.css', 'art.js', 'supabase.js', 'conexion.js', 'app.js', 'config.js', 'manifest.webmanifest', 'icono-192.png']
 self.addEventListener('install', (e) => e.waitUntil(caches.open(V).then((c) => c.addAll(A)).then(() => self.skipWaiting())))
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((x) => x !== V).map((x) => caches.delete(x)))).then(() => self.clients.claim())))
 self.addEventListener('fetch', (e) => {
