@@ -4,9 +4,17 @@ const datos = (() => {
   const db = listo ? supabase.createClient(c.url.replace(/\/+$/, ''), c.llave) : null
   const ok = ({ data, error }) => { if (error) throw error; return data }
   // Usuarios internos: no son correos reales
-  const correo = { Isi: 'isi@lacasa.internal', Balti: 'balti@lacasa.internal', 'Papá': 'papa@lacasa.internal' }
+  const correo = { Isi: 'isi@lacasa.internal', Balti: 'balti@lacasa.internal', 'Papá': 'papa@lacasa.internal', Cote: 'cote@lacasa.internal' }
   let yo = null, canal = null
   const url = async (p) => ok(await db.storage.from('fotos').createSignedUrl(p, 604800)).signedUrl
+  // La misma foto usa siempre el mismo enlace, para no bajarla de nuevo cada vez
+  const enlaces = async (L) => {
+    let g = {}; try { g = JSON.parse(localStorage.enlaces || '{}') } catch {}
+    const ya = Date.now(), nuevo = Object.fromEntries(L.filter((c) => g[c.foto]?.[1] > ya + 864e5).map((c) => [c.foto, g[c.foto]])), falta = L.filter((c) => !nuevo[c.foto]).map((c) => c.foto)
+    if (falta.length) { const r = await db.storage.from('comidas').createSignedUrls(falta, 2592000); (r.data || []).forEach((x, i) => { if (x.signedUrl) nuevo[falta[i]] = [x.signedUrl, ya + 2592e6] }) }
+    try { localStorage.enlaces = JSON.stringify(nuevo) } catch {}
+    L.forEach((c) => (c.url = nuevo[c.foto]?.[0] || '')); return L
+  }
   return {
     listo, url, quienes: Object.keys(correo),
     sesion: async () => !!(await db.auth.getSession()).data.session,
@@ -15,15 +23,17 @@ const datos = (() => {
       const s = 'serviceWorker' in navigator && (await navigator.serviceWorker.getRegistration()), u = s && s.pushManager && (await s.pushManager.getSubscription())
       if (u) { await db.from('celulares').delete().eq('endpoint', u.endpoint); await u.unsubscribe() }
       if (canal) { db.removeChannel(canal); canal = null }
+      try { localStorage.removeItem('enlaces') } catch {}
       await db.auth.signOut({ scope: 'local' })
     },
     todo: async () => {
       const t = (n) => db.from(n).select('*').then(ok), id = (await db.auth.getSession()).data.session?.user.id
-      const [personas, recetas, dias, productos, freezer, ensaladas, compras, hechos] = await Promise.all([db.from('personas').select('*').order('orden').then(ok), t('recetas'), db.from('dias').select('*').gte('fecha', new Date(Date.now() - 40 * 864e5).toISOString().slice(0, 10)).order('fecha').then(ok), t('productos'), db.from('freezer').select('*').order('id').then(ok), db.from('ensaladas').select('*').order('id').then(ok), db.from('compras').select('*').order('fecha', { ascending: false }).order('id', { ascending: false }).limit(1000).then(ok), db.from('hechos').select('*').order('fecha', { ascending: false }).limit(500).then(ok)])
+      const [personas, recetas, dias, productos, ensaladas, compras, hechos, comidas, comentarios] = await Promise.all([db.from('personas').select('*').order('orden').then(ok), t('recetas'), db.from('dias').select('*').gte('fecha', new Date(Date.now() - 40 * 864e5).toISOString().slice(0, 10)).order('fecha').then(ok), t('productos'), db.from('ensaladas').select('*').order('id').then(ok), db.from('compras').select('*').order('fecha', { ascending: false }).order('id', { ascending: false }).limit(1000).then(ok), db.from('hechos').select('*').order('fecha', { ascending: false }).limit(500).then(ok), db.from('comidas').select('*').order('creado', { ascending: false }).limit(40).then((r) => r.data || []), db.from('comentarios').select('*').order('creado', { ascending: false }).limit(500).then((r) => (r.data || []).reverse())])
       yo = personas.find((p) => p.id === id); if (!yo) throw new Error('casa')
       const f = productos.filter((p) => p.foto)
       if (f.length) { const r = await db.storage.from('fotos').createSignedUrls(f.map((p) => p.foto), 604800); (r.data || []).forEach((x, i) => (f[i].url = x.signedUrl)) }
-      return { yo, personas, recetas, dias, productos, freezer, ensaladas, compras: compras.reverse(), hechos }
+      await enlaces(comidas)
+      return { yo, personas, comidas, comentarios, recetas, dias, productos, ensaladas, compras: compras.reverse(), hechos }
     },
     habitos: async (a, z) => ok(await db.from('habitos').select('*').gte('fecha', a).lte('fecha', z)),
     habito: async (x, on) => ok(on ? await db.from('habitos').upsert(x, { ignoreDuplicates: true }) : await db.from('habitos').delete().match(x)),
@@ -33,8 +43,14 @@ const datos = (() => {
     borra: async (t, id) => ok(await db.from(t).delete().eq('id', id)),
     cenas: async (a, b) => ok(await db.rpc('cambiar_cenas', { a, b })),
     sube: async (blob) => { const n = `${crypto.randomUUID()}.jpg`; ok(await db.storage.from('fotos').upload(n, blob, { contentType: 'image/jpeg' })); return n },
+    subeComida: async (blob, plato) => {
+      const foto = `${yo.id}/${crypto.randomUUID()}.jpg`; ok(await db.storage.from('comidas').upload(foto, blob, { contentType: 'image/jpeg', cacheControl: '31536000' }))
+      const r = await db.from('comidas').insert({ foto, plato }).select().single(); if (r.error) { await db.storage.from('comidas').remove([foto]); throw r.error }
+      return { ...r.data, url: URL.createObjectURL(blob) }
+    },
+    borraComida: async (c) => { ok(await db.from('comidas').delete().eq('id', c.id)); await db.storage.from('comidas').remove([c.foto]) },
     llave: async () => ok(await db.rpc('llave_avisos')),
     celular: async (s) => ok(await db.from('celulares').upsert({ endpoint: s.endpoint, persona: yo.id, llaves: s.keys })),
-    alCambiar: (f) => { if (canal) return; canal = db.channel('casa'); for (const t of ['dias', 'productos', 'compras', 'freezer', 'habitos', 'hechos']) canal.on('postgres_changes', { event: '*', schema: 'public', table: t }, f); canal.subscribe() }
+    alCambiar: (f) => { if (canal) return; canal = db.channel('casa'); for (const t of ['dias', 'productos', 'compras', 'habitos', 'hechos', 'comidas', 'comentarios']) canal.on('postgres_changes', { event: '*', schema: 'public', table: t }, f); canal.subscribe() }
   }
 })()
