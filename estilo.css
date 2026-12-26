@@ -97,6 +97,7 @@ nav a.centro{align-content:end;padding-bottom:9px;font-weight:700}nav a.centro s
 .aj{display:flex;align-items:center;gap:12px;min-height:60px}.aj i{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center}.aj i svg{width:24px}.aj b{flex:1;overflow-wrap:anywhere}
 .hab button{padding:6px 4px}.hab span{line-height:1.15;overflow-wrap:anywhere}.mesh.lg span:first-child{line-height:1.15;overflow-wrap:anywhere}
 .chk svg,.tic svg,.colores svg{stroke:var(--on)}.vid svg{fill:var(--on)}.aviso2 :is(b,p,small){color:var(--on)}
+.iconos{border:0;margin:0;padding:0;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}.iconos legend{font-size:14px;font-weight:600;padding:0 0 5px}.iconos label{position:relative;display:block}.iconos input{position:absolute;inset:0;width:100%;min-height:0;height:100%;margin:0;opacity:0;cursor:pointer}.iconos span{display:grid;place-items:center;aspect-ratio:1;min-height:36px;width:100%;border-radius:12px;background:var(--bg)}.iconos svg{width:23px}.iconos input:checked+span{background:var(--az);color:var(--on)}.iconos input:focus-visible+span{outline:3px solid var(--ag);outline-offset:2px}
 .hoja{display:none}
 @page{size:letter landscape;margin:9mm}
 @media print{:root{--az:#2454D6!important}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}body>*:not(.hoja){display:none!important}body,html{background:#fff}.hoja{display:block}

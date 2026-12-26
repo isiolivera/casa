@@ -18,10 +18,28 @@ const DL = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'S�
 const dow = (s) => DL[F(s).getDay()], corta = (s) => `${dow(s).slice(0, 3).toLowerCase()} ${F(s).getDate()} ${ML[F(s).getMonth()].slice(0, 3)}`
 const plural = (n, a, b) => `${n} ${n === 1 ? a : b}`
 const HAB = [['deporte', 'Hice deporte', 'Deporte', '#2454D6', '#fff', '<path d="M4 9v6M7 6.5v11M17 6.5v11M20 9v6M7 12h10"/>'], ['sano', 'Comí sano', 'Sano', '#23805A', '#fff', '<path d="M12 8c-3-2.500-7-1-7 4 0 4.500 3 8.500 5 8.500 1 0 1.200-.500 2-.500s1 .500 2 .500c2 0 5-4 5-8.500 0-5-4-6.500-7-4zM12 8c0-2 1-4 3-4.500"/>'], ['agua', 'Tomé agua', 'Agua', '#7DB8F7', '#13213F', '<path d="M12 3.500c3.500 4.200 6 7.200 6 10.500a6 6 0 0 1-12 0c0-3.300 2.500-6.300 6-10.500z"/>']]
-// Hábitos personales: cada uno ve solo los suyos. El dibujo sale del nombre
-const DIB = [[/estir|yoga|elong/i, '<circle cx="12" cy="4.800" r="1.900"/><path d="M12 8.500v6M12 10c-3 0-5-1.500-6-4M12 10c3 0 5-1.500 6-4M12 14.500l-4 6M12 14.500l4 6"/>'], [/le[ei]r|lectura|estudi|libro/i, '<path d="M12 6.500c-2-1.500-5-2-8-1.500v13c3-.500 6 0 8 1.500 2-1.500 5-2 8-1.500V5c-3-.500-6 0-8 1.500zM12 6.500v13"/>'], [/dorm|sueñ|acost/i, '<path d="M19.500 14.500A8 8 0 0 1 9.500 4.500a8 8 0 1 0 10 10z"/>'], [/./, '<path d="M12 4l2.400 5 5.600.700-4.100 3.800 1.100 5.500-5-2.800-5 2.800 1.100-5.500L4 9.700 9.600 9z"/>']]
+// Hábitos personales: cada uno ve solo los suyos y elige su ícono
+const DIB = {
+  estrella: ['Estrella', '<path d="M12 4l2.400 5 5.600.700-4.100 3.800 1.100 5.500-5-2.800-5 2.800 1.100-5.500L4 9.700 9.600 9z"/>'],
+  estirar: ['Estirar', '<circle cx="12" cy="4.800" r="1.900"/><path d="M12 8.500v6M12 10c-3 0-5-1.500-6-4M12 10c3 0 5-1.500 6-4M12 14.500l-4 6M12 14.500l4 6"/>', /estir|yoga|elong/i],
+  libro: ['Libro', '<path d="M12 6.500c-2-1.500-5-2-8-1.500v13c3-.500 6 0 8 1.500 2-1.500 5-2 8-1.500V5c-3-.500-6 0-8 1.500zM12 6.500v13"/>', /le[ei]r|lectura|estudi|libro/i],
+  luna: ['Luna', '<path d="M19.500 14.500A8 8 0 0 1 9.500 4.500a8 8 0 1 0 10 10z"/>', /dorm|sueñ|acost/i],
+  sol: ['Sol', '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600L7 7M17 17l1.400 1.400M5.600 18.400L7 17M17 7l1.400-1.400"/>'],
+  corazon: ['Corazón', '<path d="M12 20s-7.500-4.500-7.500-10A4.200 4.200 0 0 1 12 7.500 4.200 4.200 0 0 1 19.500 10c0 5.500-7.500 10-7.500 10z"/>'],
+  sonrisa: ['Sonrisa', '<circle cx="12" cy="12" r="8.500"/><path d="M8.500 14c1.800 2.600 5.200 2.600 7 0M9 9.500v.500M15 9.500v.500"/>'],
+  hoja: ['Hoja', '<path d="M5 19C4 10 10 5 20 4.500 20.500 14 15 20 7.500 17M5 20c2-5 5-8 9-10"/>'],
+  musica: ['Música', '<circle cx="7.500" cy="17.500" r="2.500"/><circle cx="17" cy="15.500" r="2.500"/><path d="M10 17.500V6.500l9.500-2v11"/>'],
+  lapiz: ['Lápiz', '<path d="M4.500 19.500l1-4.500L16 4.500l3.500 3.500L9 18.500zM13.500 7l3.500 3.500"/>'],
+  reloj: ['Reloj', '<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3.500 2"/>'],
+  pastilla: ['Pastilla', '<rect x="3" y="8" width="18" height="8" rx="4" transform="rotate(-45 12 12)"/><path d="M9.200 9.200l5.600 5.600"/>'],
+  celular: ['Celular', '<rect x="7" y="3" width="10" height="18" rx="2.500"/><path d="M11 18h2"/>'],
+  pata: ['Pata', '<path d="M12 12c-3 0-5 3-5 5s2 2.500 5 2.500 5-.500 5-2.500-2-5-5-5z"/><circle cx="5.500" cy="11" r="1.500"/><circle cx="9.500" cy="6.500" r="1.600"/><circle cx="14.500" cy="6.500" r="1.600"/><circle cx="18.500" cy="11" r="1.500"/>'],
+  casa: ['Casa', '<path d="M4 11l8-7 8 7v8a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 19zM10 20v-6h4v6"/>'],
+  taza: ['Taza', '<path d="M5 9h11v7a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM16 11h1.500a2.500 2.500 0 0 1 0 5H16M9 3.500V6M12.500 3.500V6"/>']
+}
+const icoHab = (x) => (Object.hasOwn(DIB, x.icono || '') ? x.icono : Object.keys(DIB).find((k) => DIB[k][2]?.test(x.nombre)) || 'estrella')
 const TONOS = [['#F5B041', '#2B2118'], ['#1F9E9A', '#fff'], ['#E4704F', '#fff'], ['#8A9A3B', '#fff'], ['#D77A9B', '#2B1420'], ['#8C6A4F', '#fff']]
-const propios = () => (S.habitos_propios || []).map((x, i) => ['p' + x.id, x.nombre, x.nombre, ...TONOS[i % TONOS.length], DIB.find((y) => y[0].test(x.nombre))[1]])
+const propios = () => (S.habitos_propios || []).map((x, i) => ['p' + x.id, x.nombre, x.nombre, ...TONOS[i % TONOS.length], DIB[icoHab(x)][1]])
 const habDe = (id) => (id === S.yo.id ? [...HAB, ...propios()] : HAB)
 // Color de cada uno: de un solo color salen todos los tonos de la pantalla
 // nombre, color y el tono compañero para el botón de Fotos
@@ -46,9 +64,10 @@ let S = null, semana = null, parte = '', vistos = new Set(), tocado = null, viaj
 
 const avisar = (t) => { const a = $('#aviso'); a.textContent = t; a.hidden = true; void a.offsetWidth; a.hidden = false; clearTimeout(reloj); reloj = setTimeout(() => (a.hidden = true), 3800) }
 // Cambia en pantalla al tiro; si falla, vuelve a cargar lo real
+const porque = (e) => (/^(PGRST20|42P01|42703)/.test(e?.code || '') ? 'Falta correr el último archivo en Supabase.' : e?.message === 'vacío' ? 'Escribe un nombre.' : e?.code ? 'No se guardó. Prueba de nuevo.' : 'No se guardó. Revisa tu conexión y prueba de nuevo.')
 async function guardar(cambio, accion, ok) {
   cambio?.(); pinta()
-  try { await accion(); if (ok) avisar(ok); return true } catch (e) { console.error(e); avisar('No se guardó. Revisa tu conexión y prueba de nuevo.'); await cargar(true).catch(() => {}); return false }
+  try { await accion(); if (ok) avisar(ok); return true } catch (e) { console.error(e); avisar(porque(e)); await cargar(true).catch(() => {}); return false }
 }
 const D = (f) => S.dias.find((d) => d.fecha === f), R = (id) => S.recetas.find((r) => r.id === id), P = (id) => S.productos.find((p) => p.id === id) || { nombre: 'Producto', marca: '' }
 const img = (p) => `<span class="img">${p.url ? `<img src="${h(p.url)}" alt="">` : ART.prod(p.arte)}</span>`
@@ -360,7 +379,7 @@ const A = {
   poner: (v) => poner(+v),
   crear: () => { const f = $('[name=para]', dlg).value, q = $('[name=q]', dlg).value; abrir('Producto nuevo', `<form data-f="crear" style="display:grid;gap:14px"><input type="hidden" name="para" value="${h(f)}">${campo('nombre', 'Producto', q, 'required')}${campo('marca', 'Marca')}${campo('cantidad', 'Cantidad', '1', 'required')}<label>Foto de referencia<input type="file" name="foto" accept="image/*"></label><button class="b">Crear y agregar</button></form>`) },
   color: (v) => { if (!valido(v)) return; guardar(() => { S.yo.color = v; const p = S.personas.find((x) => x.id === S.yo.id); if (p) p.color = v }, () => datos.color(v), 'Color guardado') },
-  editaHabito: (v) => { const x = v && S.habitos_propios.find((y) => y.id == v); abrir(x ? 'Editar hábito' : 'Agregar hábito', `<form data-f="habitoPropio" data-v="${v}" style="display:grid;gap:14px">${campo('nombre', 'Nombre', x ? x.nombre : '', 'maxlength="24" required autocomplete="off" placeholder="Ej: leer"')}<button class="b">Guardar</button>${x ? `<button type="button" class="b r" data-a="borraHabito" data-v="${v}">Borrar hábito</button>` : ''}</form>`) },
+  editaHabito: (v) => { const x = v && S.habitos_propios.find((y) => y.id == v); abrir(x ? 'Editar hábito' : 'Agregar hábito', `<form data-f="habitoPropio" data-v="${v}" style="display:grid;gap:14px">${campo('nombre', 'Nombre', x ? x.nombre : '', 'maxlength="24" required autocomplete="off" placeholder="Ej: leer"')}<fieldset class="iconos"><legend>Ícono</legend>${Object.keys(DIB).map((k) => `<label aria-label="${DIB[k][0]}"><input type="radio" name="icono" value="${k}" ${k === (x ? icoHab(x) : 'estrella') ? 'checked' : ''}><span>${ico(DIB[k][1])}</span></label>`).join('')}</fieldset><button class="b">Guardar</button>${x ? `<button type="button" class="b r" data-a="borraHabito" data-v="${v}">Borrar hábito</button>` : ''}</form>`) },
   borraHabito: (v) => { const x = S.habitos_propios.find((y) => y.id == v); abrir(`¿Borrar ${h(x.nombre)}?`, `<p>Se borran también los días que marcaste.</p><div class="fila"><button class="b s" data-a="cerrar">No</button><button class="b" data-a="siBorraHabito" data-v="${v}">Borrar</button></div>`) },
   siBorraHabito: (v) => { dlg.close(); guardar(() => { S.habitos_propios = S.habitos_propios.filter((x) => x.id != v); S.habitos = S.habitos.filter((x) => x.habito !== 'p' + v) }, () => datos.borra('habitos_propios', +v), 'Hábito borrado') },
   nuevaFoto: () => abrir('Compartir mi comida', `<form data-f="comida" style="display:grid;gap:14px"><label class="sacar"><span id="previa">Toca para sacar o elegir una foto</span><input type="file" name="foto" accept="image/*" required></label>${campo('plato', '¿Qué es?', '', 'maxlength="80" placeholder="Ej: fajitas de pavo" autocomplete="off"')}<p class="m">La ven los que están en la app, y les llega un aviso.</p><button class="b">Compartir</button></form>`),
@@ -384,7 +403,7 @@ const A = {
 // Papelitos cuando se completa todo lo del día
 function celebra(k) { const [f, t, id] = k.split('|'), d = D(f); if (!d) return; if (t === 'c') { const x = R(d.receta).tandas.find((y) => y.id === id), q = x.q || d.cocina; if (d.cocina && listas(d, q) < mias(d, q).length) return } else if (tareas(f).some((x) => x.q === S.yo.nombre && (x.coc ? !x.fin : !hecho(x.k)))) return; fiesta(innerWidth / 2, innerHeight * 0.4, 30) }
 const FORM = {
-  habitoPropio: async (f, v) => { const nombre = f.nombre.value.trim(); if (!nombre) throw new Error('vacío'); if (v) { await datos.cambia('habitos_propios', +v, { nombre }); S.habitos_propios.find((x) => x.id == v).nombre = nombre } else { const x = await datos.agrega('habitos_propios', { nombre }); if (!S.habitos_propios.some((y) => y.id === x.id)) S.habitos_propios.push(x) } },
+  habitoPropio: async (f, v) => { const n = { nombre: f.nombre.value.trim(), icono: f.icono.value }; if (!n.nombre) throw new Error('vacío'); if (v) { await datos.cambia('habitos_propios', +v, n); Object.assign(S.habitos_propios.find((x) => x.id == v), n) } else { const x = await datos.agrega('habitos_propios', n); if (!S.habitos_propios.some((y) => y.id === x.id)) S.habitos_propios.push(x) } },
   comida: async (f) => { const c = await datos.subeComida(await achicar(f.foto.files[0], 1080, 0.76), f.plato.value.trim()); if (!S.comidas.some((x) => x.id === c.id)) S.comidas.unshift(c); location.hash = 'fotos' },
   comentario: async (f, v) => { const c = await datos.agrega('comentarios', { comida: +v, texto: f.texto.value.trim() }); if (!S.comentarios.some((x) => x.id === c.id)) S.comentarios.push(c) },
   editar: async (f, v) => { const c = S.compras.find((x) => x.id == v), p = P(c.producto), n = { cantidad: f.cantidad.value.trim(), nota: f.nota.value.trim() }, m = { marca: f.marca.value.trim() }; await foto(f, m); await datos.cambia('productos', p.id, m); await datos.cambia('compras', c.id, n); Object.assign(p, m); Object.assign(c, n); await urls(m, p) },
@@ -399,7 +418,7 @@ document.addEventListener('change', (e) => { const a = e.target.name === 'foto' 
 document.addEventListener('submit', async (e) => {
   e.preventDefault(); const f = e.target, b = $('.b', f); b.disabled = true
   if (f.dataset.f === 'entrar') { try { await datos.entrar(f.usuario.value, f.clave.value); try { localStorage.quien = f.usuario.value } catch {} history.replaceState(null, '', '#inicio'); antes = ''; await inicio() } catch (x) { console.error(x); $('.err').textContent = x.message === 'casa' ? 'Esta persona no está en la lista de la casa.' : /fetch|network/i.test(x.message) ? 'Sin conexión. Prueba de nuevo.' : /rate|429/i.test(x.message + x.status) ? 'Muchos intentos. Espera unos minutos.' : 'Esa no es tu clave. Prueba de nuevo.' } b.disabled = false; return }
-  try { await FORM[f.dataset.f](f, f.dataset.v); dlg.close(); pinta(); avisar('Guardado') } catch (x) { console.error(x); b.disabled = false; $('.err', f)?.remove(); b.insertAdjacentHTML('beforebegin', '<p class="err">No se guardó. Revisa tu conexión y prueba de nuevo.</p>') }
+  try { await FORM[f.dataset.f](f, f.dataset.v); dlg.close(); pinta(); avisar('Guardado') } catch (x) { console.error(x); b.disabled = false; $('.err', f)?.remove(); b.insertAdjacentHTML('beforebegin', `<p class="err">${porque(x)}</p>`) }
 })
 addEventListener('hashchange', pinta)
 let espera; const refresca = () => { clearTimeout(espera); espera = setTimeout(() => S && cargar(true).catch(() => {}), 400) }
