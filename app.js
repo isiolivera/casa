@@ -134,6 +134,38 @@ const hecho = (k) => S.hechos.find((x) => x.clave === k)
 const check = (k, t) => `<button class="chk" data-a="hecho" data-v="${h(k)}" aria-pressed="${!!hecho(k)}" aria-label="${h(t)}">${TIC}</button>`
 const duracion = (m) => (m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ' ' + (m % 60) : ''}` : `${m} min`)
 const cocineros = (d) => (d.cocina || '').split(' y ').filter(Boolean)
+// Para qué días es cada preparación, hasta cuándo se puede hacer y qué hacer con lo que sobra
+const pasosDe = (t) => (tm && t.ptm ? t.ptm : tm ? t.pasos.map((p) => (p.tm ? { x: p.tm } : p)) : t.pasos)
+const conTm = (t) => !!t.ptm || t.pasos.some((p) => p.tm)
+const listaPasos = (t, k) => { const c = tm && t.ptm ? 'q' : 'p'; return pasosDe(t).map((p, i) => `${p.h ? `<h3 class="tramo">${h(p.h)}</h3>` : ''}<button class="toca" data-a="visto" data-v="${k}|${c}${i}" aria-pressed="${vistos.has(`${k}|${c}${i}`)}"><i><span>${i + 1}</span>${TIC}</i><span>${hn(p.x)}${p.p ? `<span class="prog">${p.p.map((x) => `<b>${hn(x)}</b>`).join('')}</span>` : ''}</span></button>`).join('') }
+const listaIng = (L, k, dos) => L.map((x, i) => { const [n, g, m] = x.split('|'); if (dos && (tm ? /^en olla/ : /^en Thermomix/).test(m || '')) return ''; return `<button class="toca" data-a="visto" data-v="${k}|i${i}" aria-pressed="${vistos.has(`${k}|i${i}`)}"><i>${TIC}</i>${g ? `<span class="ing"><span>${hn(n)}${m ? `<small>${hn(m)}</small>` : ''}</span><b>${hn(g)}</b></span>` : `<span>${hn(n)}</span>`}</button>` }).join('')
+const verPasos = (t, k) => `<section><h2>Pasos</h2>${conTm(t) ? segm('tm', [['1', 'Con Thermomix'], ['', 'Sin Thermomix']], tm ? '1' : '') : ''}<div class="card lista pasos">${listaPasos(t, k)}</div></section>`
+const MOM = { A: 'antes de almuerzo', C: 'antes de la cena', N: 'en la noche' }
+const diaDe = (x) => (x === ahora() ? 'hoy' : x === mas(ahora(), 1) ? 'mañana' : 'el ' + dow(x).toLowerCase())
+const limite = (f, t) => mas(f, t.lim[0])
+const hasta = (f, t) => `${diaDe(limite(f, t))} ${MOM[t.lim[1]]}`
+const ultimo = (t) => t.u[t.u.length - 1][0]
+const comidasDe = (f, t) => lista([['A', 'almuerzo'], ['C', 'cena']].map(([m, x]) => { const L = t.u.filter((y) => y[1] === m).map((y) => mas(f, y[0])); return L.length && `${x} ${L.length > 1 || L[0] === ahora() ? 'de' : 'del'} ${lista(L.map((y) => (y === ahora() ? 'hoy' : dow(y).toLowerCase())))}` }).filter(Boolean))
+const deQuien = (d, q) => (d?.receta && cocineros(d).includes(q) ? mias(d, q).filter((t) => t.u && !hecho(`${d.fecha}|c|${t.id}`)) : [])
+const filaMargen = (f, t, tx) => `<a href="#receta-${f}-${t.id}"><span class="img">${ART.prod(t.arte)}</span><span><b>${h(t.n)}</b><small>Para ${h(comidasDe(f, t))}</small></span><em>${h(tx)}</em></a>`
+function margen(f, q) {
+  const d = D(f), ay = D(mas(f, -1)), hoyL = deQuien(d, q), pend = deQuien(ay, q).filter((t) => limite(ay.fecha, t) >= f), ya = hoyL.filter((t) => limite(f, t) === f), dp = hoyL.filter((t) => limite(f, t) > f)
+  const o = []
+  if (pend.length) o.push(`<section><h2>Te quedó de ayer</h2><div class="card margen">${pend.map((t) => filaMargen(ay.fecha, t, 'Hasta ' + hasta(ay.fecha, t))).join('')}</div></section>`)
+  if (hoyL.length) o.push(`<section><h2>¿Hoy te da lata cocinar?</h2><div class="card margen">${dp.length ? `<h3>Esto puede esperar</h3>${dp.map((t) => filaMargen(f, t, 'Hasta ' + hasta(f, t))).join('')}` : ''}${ya.length ? (dp.length ? `<h3>Esto sí es para hoy</h3>${ya.map((t) => filaMargen(f, t, MOM[t.lim[1]].replace(/^./, (c) => c.toUpperCase()))).join('')}` : `<p>Hoy no hay margen: ${ya.length > 1 ? 'todo se usa' : 'se usa'} ${ya.some((t) => t.lim[1] !== 'N') ? 'en la comida de hoy' : 'mañana temprano'}.</p>`) : ''}</div></section>`)
+  return o.join('')
+}
+function seTermina(f, q) {
+  const L = [1, 2, 3].flatMap((n) => { const d = D(mas(f, -n)); return d?.receta && cocineros(d).includes(q) ? mias(d, q).filter((t) => t.u && t.fz && ultimo(t) === n).map((t) => t.n) : [] }), nuevo = D(f)?.receta ? R(D(f).receta).tandas.map((t) => t.n) : [], N = [...new Set(L)].filter((x) => !nuevo.includes(x))
+  return N.length ? `<section class="card"><b>Hoy es el último día de ${h(lista(N.map((x) => x.toLowerCase())))}</b><small>Mañana ya toca otra comida. Lo que sobre, congélalo esta noche en un pote con la fecha.</small></section>` : ''
+}
+function seCome(f, t) {
+  if (!t.u) return ''
+  const u = ultimo(t), n = Math.max(3, u + 2), us = (d, m) => t.u.some((x) => x[0] === d && x[1] === m), fin = mas(f, u), dn = (x) => dow(x).toLowerCase()
+  const sobra = t.fz ? `${u ? `El ${dn(mas(fin, 1))} ya toca otra comida. ` : ''}Lo que sobre ${fin === ahora() ? 'hoy' : 'el ' + dn(fin)}, congélalo esa misma noche en un pote con la fecha.` : t.nf ? `No lo congeles: ${h(t.nf)}. Guárdalo en el refri y cómelo antes del ${dn(mas(f, 4))}.` : ''
+  return `<section><h2>Cuándo se come</h2><div class="card cuando"><div class="cal7" style="--n:${n}"><i></i>${[...Array(n)].map((_, i) => `<b class="${i ? '' : 'coc'}">${dow(mas(f, i)).slice(0, 3)}</b>`).join('')}${[['A', 'Almuerzo'], ['C', 'Cena']].map(([m, x]) => `<small>${x}</small>${[...Array(n)].map((_, i) => `<span class="${us(i, m) ? 'si' : ''}">${us(i, m) ? TIC : ''}</span>`).join('')}`).join('')}</div>
+    <p><b>Hazlo hasta</b><span>${h(hasta(f, t))}</span></p><p><b>Es para</b><span>${h(comidasDe(f, t))}${t.al ? ', y una parte va al freezer' : ''}</span></p>${sobra ? `<p><b>Si sobra</b><span>${sobra}</span></p>` : ''}</div></section>`
+}
 const wraps = (d) => /^(wraps|fajitas)/i.test(d.cena)
 const quienCocina = (d) => (wraps(d) ? 'Cada uno arma el suyo' : d.cocina ? 'Cocina ' + d.cocina : !d.receta ? '' : 'Solo calentar')
 const quienCena = (d) => (wraps(d) || !d.cocina ? quienCocina(d) : cocineros(d).length > 1 ? (soy('Isi') ? 'La haces tú' : 'La hace Isi') : d.cocina === S.yo.nombre ? 'Cocinas tú' : quienCocina(d))
@@ -201,7 +233,7 @@ const renglones = (t) => (t || '').split('\n').map((x) => x.trim()).filter(Boole
 const AFUERA = /^(Arroz|Ensalada|Armar|Albóndigas en salsa|Espárragos|Papas cocidas|Hamburguesas)$|^Armar/
 function delMenu() {
   const m = new Map()
-  for (const r of S.recetas) { if (/_(a|b|c|2|f)$|^cal_|^vie_/.test(r.id)) continue; for (const t of r.tandas) if (!AFUERA.test(t.n) && !m.has(t.n)) { const fin = t.n === 'Hamburguesas de pavo' ? (S.recetas.find((x) => x.id === 'hamburguesas')?.tandas.find((x) => x.id === 'hamburguesas')?.pasos || []) : []; m.set(t.n, { id: `m${r.id}.${t.id}`, nombre: t.n, min: t.m, cuanto: t.c, i: t.i, pasos: [...t.pasos, ...fin], v: t.v, arte: t.arte }) } }
+  for (const r of S.recetas) { if (/_(a|b|c|2|f)$|^cal_|^vie_/.test(r.id)) continue; for (const t of r.tandas) if (!AFUERA.test(t.n) && !m.has(t.n)) { const fin = t.n === 'Hamburguesas de pavo' ? (S.recetas.find((x) => x.id === 'hamburguesas')?.tandas.find((x) => x.id === 'hamburguesas')?.pasos || []) : []; m.set(t.n, { id: `m${r.id}.${t.id}`, nombre: t.n, min: t.m, cuanto: t.c, i: t.i, pasos: [...t.pasos, ...fin], ptm: t.ptm && [...t.ptm, ...fin], v: t.v, arte: t.arte }) } }
   return [...m.values()].sort((a, b) => a.nombre.localeCompare(b.nombre))
 }
 const recetasTodas = () => [...S.recetario.map((r) => ({ id: 'u' + r.id, persona: r.persona, nombre: r.nombre, url: r.url, min: r.minutos, cuanto: r.porciones ? plural(r.porciones, 'porción', 'porciones') : '', i: renglones(r.ingredientes), pasos: renglones(r.pasos).map((x) => ({ x })) })), ...delMenu()]
@@ -222,6 +254,7 @@ const V = {
     return `${saludo(f)}
     ${activar()}
     <section><h2>Lo que te toca hoy</h2>${coc ? hero(d, yo, true) : ''}${mias_.length ? `<div class="card lista">${mias_.map((x) => `<div class="tar ${hecho(x.k) ? 'si' : ''}">${check(x.k, x.x)}<div><b>${h(x.x)}</b>${x.s ? `<small>${h(x.s)}</small>` : ''}${x.l ? `<a class="lk" href="${x.l}" ${x.v ? `data-a="viaje" data-v="${x.v}"` : ''}>Ver la lista</a>` : ''}</div><span class="m">${h(x.h || '')}</span></div>`).join('')}</div>` : coc ? '' : `<div class="card"><b>Hoy no te toca nada</b>${prox ? `<small>La próxima feria es el ${dow(prox.fecha).toLowerCase()} ${F(prox.fecha).getDate()}</small>` : ''}</div>`}</section>
+    ${margen(f, yo)}${seTermina(f, yo)}
     ${fuera(d) ? '<section class="card"><b>Estos días no estás en el menú</b><small>Isi y Papá comen de a dos. En Menú puedes ver qué toca.</small></section>' : d ? `<section><h2>Lo que comes hoy</h2><div class="platos">${al ? (al.k ? comida(al.t, al.x, al.s, macros(d.alm_kcal, d.alm_prot), f, (yo === 'Balti' && d.ens_vianda) || d.ens_alm) : `<div class="comida sola"><span><small>${al.t}</small><b>${h(al.x)}</b></span></div>`) : '<div class="comida sola"><span><small>Almuerzo</small><b>Almuerzas en el trabajo</b></span></div>'}${libre(d.cena) ? '<div class="comida sola"><span><small>Cena</small><b>Libre, o lo que quede en el refri</b></span></div>' : comida('Cena', d.cena, papa && d.cocina && !wraps(d) ? '' : quienCena(d), macros(d.cena_kcal, d.cena_prot), f, d.ens_cena, altTxt(d))}</div></section>` : `<section class="card"><b>${prim && f < prim ? `El menú parte el ${corta(prim)}` : 'No hay menú para hoy'}</b></section>`}
     ${papa && d && (d.ens_alm || d.ens_cena) ? `<section><h2>La ensalada de hoy</h2><div class="card lista">${[['Almuerzo', d.ens_alm], ['Cena', d.ens_cena]].filter((x) => x[1]).map((x) => `<div class="ensa"><small>${x[0]}</small><b>${h(x[1].n)}</b><p>${h(x[1].x)}</p></div>`).join('')}</div></section>` : ''}
     <section><h2>Tus hábitos de hoy</h2>${toggles(true)}</section>
@@ -253,7 +286,7 @@ const V = {
     const cs = cocineros(d), q = cs.length > 1 ? (cs.includes(parte) ? parte : cs.includes(yo) ? yo : cs[0]) : cs[0]
     const cab = `<h1>Cocina</h1><div class="card semana"><div class="pag">${b(i - 1, 'Semana anterior', '‹')}<h2>Semana ${numSem(w)}</h2>${b(i + 1, 'Semana siguiente', '›')}</div><div class="tira7">${S.dias.filter((x) => domingo(x.fecha) === w).map((x) => { const c = cocineros(x); return `<a href="#cocina-${x.fecha}" class="${c.includes(yo) ? 'mio' : ''}" ${x.fecha === f ? 'aria-current="date"' : ''}><span>${dow(x.fecha).slice(0, 3)}</span><b>${F(x.fecha).getDate()}</b><small>${c.length > 1 ? 'Los 2' : c[0] || (x.receta ? 'Nadie' : 'Libre')}</small></a>` }).join('')}</div></div>`
     if (!d.receta) return cab + `<div class="card"><b>${dow(f)} ${F(f).getDate()}: no se cocina</b><small>Día libre. Se come lo que quede en el refri.</small></div>`
-    const r = R(d.receta), filas = (L) => `<div class="card lista">${L.map((t, n) => { const k = `${f}|c|${t.id}`, on = hecho(k); return `<div class="prep ${on ? 'si' : ''}"><button class="num" data-a="hecho" data-v="${k}" aria-pressed="${!!on}" aria-label="${h(t.n)}, listo">${on ? TIC : L.length > 1 ? n + 1 : ''}</button><a href="#receta-${f}-${t.id}"><span class="img">${ART.prod(t.arte)}</span><span><b>${h(t.n)}</b><small>${t.m} min</small><small class="para">${h(t.para)}</small></span></a></div>` }).join('')}</div>`
+    const r = R(d.receta), filas = (L) => `<div class="card lista">${L.map((t, n) => { const k = `${f}|c|${t.id}`, on = hecho(k); return `<div class="prep ${on ? 'si' : ''}"><button class="num" data-a="hecho" data-v="${k}" aria-pressed="${!!on}" aria-label="${h(t.n)}, listo">${on ? TIC : L.length > 1 ? n + 1 : ''}</button><a href="#receta-${f}-${t.id}"><span class="img">${ART.prod(t.arte)}</span><span><b>${h(t.n)}</b><small>${t.m} min</small><small class="para">${h(t.para)}</small>${t.lim && !on && limite(f, t) >= ahora() ? `<small class="plazo ${limite(f, t) > f ? 'hol' : ''}">Hasta ${h(hasta(f, t))}</small>` : ''}</span></a></div>` }).join('')}</div>`
     const suyas = q ? mias(d, q) : r.tandas, cada = q ? r.tandas.filter((t) => t.q === 'Cada uno') : [], rep = r.reparto.filter((x) => q && (!x.p || x.p === q)), ex = cada.length ? `<section><h2>La cena, cada uno la suya</h2>${filas(cada)}</section>` : ''
     return `${cab}${cs.length > 1 ? segm('parte', cs.map((x) => [x, x === yo ? 'Tu parte' : 'Lo de ' + x]), q) : ''}
     ${q ? hero(d, q) : `<div class="card"><b>${dow(f)} ${F(f).getDate()}: no se cocina</b><small>La cena ya está hecha, solo se calienta.</small></div>`}
@@ -266,13 +299,13 @@ const V = {
   // Una sola preparación por pantalla
   receta(v) {
     const f = v.slice(0, 10), d = D(f), r = d && R(d.receta), t = r?.tandas.find((x) => x.id === v.slice(11)); if (!t) return V.cocina(f)
-    const q = t.q || d.cocina, L = r.tandas.filter((x) => (x.q || d.cocina) === q), n = L.indexOf(t), k = `${f}|c|${t.id}`, on = hecho(k), hayTm = t.pasos.some((p) => p.tm), sig = L.find((x, i) => i > n && !hecho(`${f}|c|${x.id}`)) || L.find((x) => x !== t && !hecho(`${f}|c|${x.id}`))
-    const fila = (x, i, c) => `<button class="toca" data-a="visto" data-v="${k}|${c}${i}" aria-pressed="${vistos.has(`${k}|${c}${i}`)}"><i>${c === 'p' ? `<span>${i + 1}</span>` : ''}${TIC}</i><span>${hn(x)}</span></button>`
+    const q = t.q || d.cocina, L = r.tandas.filter((x) => (x.q || d.cocina) === q), n = L.indexOf(t), k = `${f}|c|${t.id}`, on = hecho(k), sig = L.find((x, i) => i > n && !hecho(`${f}|c|${x.id}`)) || L.find((x) => x !== t && !hecho(`${f}|c|${x.id}`))
     return `<a class="volver" href="#cocina-${f}">‹ ${dow(f)} ${F(f).getDate()}</a>
     <header class="rec"><span class="img">${ART.prod(t.arte)}</span><div>${L.length > 1 ? `<p class="m">${n + 1} de ${L.length}</p>` : ''}<h1>${h(t.n)}</h1></div></header>
-    <div class="card datos"><p><small>Tiempo</small><b>${t.m} min</b></p><p><small>Cuánto</small><b>${h(t.c)}</b></p><p><small>Para</small><b class="para">${h(t.para)}</b></p></div>
-    ${t.i.length ? `<section><h2>Necesitas</h2><div class="card lista">${t.i.map((x, i) => fila(x, i, 'i')).join('')}</div></section>` : ''}
-    <section><h2>Pasos</h2>${hayTm ? segm('tm', [['1', 'Con Thermomix'], ['', 'Sin Thermomix']], tm ? '1' : '') : ''}<div class="card lista pasos">${t.pasos.map((p, i) => fila(tm && p.tm ? p.tm : p.x, i, 'p')).join('')}</div></section>
+    <div class="card datos"><p><small>Tiempo</small><b>${t.m} min</b></p><p><small>Cuánto</small><b>${h(t.c)}</b></p>${t.u ? '' : `<p><small>Para</small><b class="para">${h(t.para)}</b></p>`}</div>
+    ${seCome(f, t)}
+    ${t.i.length ? `<section><h2>Necesitas</h2><div class="card lista">${listaIng(t.i, k, conTm(t))}</div></section>` : ''}
+    ${verPasos(t, k)}
     ${t.v ? video(t.v) : ''}
     <div class="fin"><button class="b ${on ? 's' : ''}" data-a="termine" data-v="${k}">${on ? 'Marcar como pendiente' : 'Terminé'}</button>${sig ? `<a class="lk" href="#receta-${f}-${sig.id}">${L.indexOf(sig) < n ? 'Te falta' : on ? 'Sigue' : 'Después sigue'}: ${h(sig.n)} ›</a>` : on ? `<a class="lk" href="#cocina-${f}">Ver qué guardar ›</a>` : ''}</div>`
   },
@@ -296,11 +329,11 @@ const V = {
     <input type="search" name="buscaR" data-b="buscaR" placeholder="Buscar receta o ingrediente" aria-label="Buscar receta o ingrediente" value="${h(buscaR)}" autocomplete="off">
     ${segm('filtroR', [['todas', 'Todas'], ['nuestras', 'Nuestras'], ['menu', 'Del menú']], filtroR)}
     <div class="recs" id="recs">${tarjetas()}</div>`
-    const k = 'rec' + r.id, hayTm = r.pasos.some((p) => p.tm), fila = (x, i, c) => `<button class="toca" data-a="visto" data-v="${k}|${c}${i}" aria-pressed="${vistos.has(`${k}|${c}${i}`)}"><i>${c === 'p' ? `<span>${i + 1}</span>` : ''}${TIC}</i><span>${hn(x)}</span></button>`
+    const k = 'rec' + r.id
     return `<a class="volver" href="#recetario">‹ Recetario</a>
     <article class="card plato recg">${r.persona ? r.url ? imagen(r.url, r.nombre, 'grande') : '' : platoDe(r.nombre)}<div><h1>${h(r.nombre)}</h1><div class="autor">${r.persona ? `${cara(per(r.persona).nombre)}<span>Receta de <b>${h(per(r.persona).nombre)}</b></span>` : '<span>Del menú de la casa</span>'}</div>${r.min || r.cuanto ? `<p class="m">${[r.min ? duracion(r.min) : '', r.cuanto].filter(Boolean).map(h).join(' · ')}</p>` : ''}</div></article>
-    ${r.i.length ? `<section><h2>Ingredientes</h2><div class="card lista">${r.i.map((x, i) => fila(x, i, 'i')).join('')}</div></section>` : ''}
-    ${r.pasos.length ? `<section><h2>Pasos</h2>${hayTm ? segm('tm', [['1', 'Con Thermomix'], ['', 'Sin Thermomix']], tm ? '1' : '') : ''}<div class="card lista pasos">${r.pasos.map((p, i) => fila(tm && p.tm ? p.tm : p.x, i, 'p')).join('')}</div></section>` : ''}
+    ${r.i.length ? `<section><h2>Ingredientes</h2><div class="card lista">${listaIng(r.persona ? r.i.map((x) => x.replace(/\|/g, '/')) : r.i, k, conTm(r))}</div></section>` : ''}
+    ${r.pasos.length ? verPasos(r, k) : ''}
     ${r.v ? video(r.v) : ''}
     ${r.persona === S.yo.id ? `<div class="fila"><button class="b s" data-a="nuevaReceta" data-v="${r.id.slice(1)}">Editar</button><button class="b r" data-a="borraReceta" data-v="${r.id.slice(1)}">Borrar</button></div>` : ''}`
   },
