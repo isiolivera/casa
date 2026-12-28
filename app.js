@@ -205,7 +205,7 @@ window.fotoLista = (i, k) => { cargadas.add(k); i.parentNode.classList.add('ok')
 const nombreDia = (d, q) => (d.receta.startsWith('lun') ? D(mas(d.fecha, 1))?.almuerzo : d.receta.startsWith('dom') && q === 'Balti' ? d.almuerzo : d.cena)
 const humo = '<svg class="humo" viewBox="0 0 60 40" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" aria-hidden="true"><path d="M14 36c-7-9 7-14 0-26"/><path d="M30 36c-7-9 7-14 0-26"/><path d="M46 36c-7-9 7-14 0-26"/></svg>'
 const barra = (id, n, de) => `<span class="barra" role="img" aria-label="${n} de ${de} listo"><i data-mv="${id}" data-val="${de ? n / de : 0}"></i></span>`
-const segm = (id, L, act) => `<div class="seg" data-mv="seg-${id}" data-val="${L.findIndex((x) => x[0] === act)}" style="--n:${L.length}">${L.map((x) => (x[2] ? `<a href="${x[2]}" ${x[0] === act ? 'aria-current="true"' : ''}>${x[1]}</a>` : `<button data-a="${id}" data-v="${h(x[0])}" aria-pressed="${x[0] === act}">${x[1]}</button>`)).join('')}</div>`
+const segm = (id, L, act) => `<div class="seg ${L.length > 4 ? 's5' : ''}" data-mv="seg-${id}" data-val="${L.findIndex((x) => x[0] === act)}" style="--n:${L.length}">${L.map((x) => (x[2] ? `<a href="${x[2]}" ${x[0] === act ? 'aria-current="true"' : ''}>${x[1]}</a>` : `<button data-a="${id}" data-v="${h(x[0])}" aria-pressed="${x[0] === act}">${x[1]}</button>`)).join('')}</div>`
 const SITIO = { hoy: ['Se come hoy', '<path d="M4 12a8 8 0 0 0 16 0zM3 12h18M9 5v3M13 4v4"/>'], refri: ['Al refri', '<rect x="6" y="3" width="12" height="18" rx="3"/><path d="M6 10h12M9 6v1.500M9 13v3"/>'], freezer: ['Al freezer', '<path d="M12 3v18M4.200 7.500l15.600 9M19.800 7.500l-15.600 9M9.500 4.500L12 7l2.500-2.500M9.500 19.500L12 17l2.500 2.500"/>'] }
 const ico = (x) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${x}</svg>`
 // Todo lo que hay que hacer un día, con su persona
@@ -262,15 +262,19 @@ const segFeed = (x) => (soy('Cote') ? '' : segm('feed', [['fotos', 'Fotos', '#fo
 const renglones = (t) => (t || '').split('\n').map((x) => x.trim()).filter(Boolean)
 const AFUERA = /^(Arroz|Ensalada|Armar|Albóndigas en salsa|Espárragos|Papas cocidas|Hamburguesas)$|^Armar/
 function delMenu() {
-  const m = new Map()
-  for (const r of S.recetas) { if (/_(a|b|c|2|f|h)$|^cal_|^vie_|^snack_/.test(r.id)) continue; for (const t of r.tandas) if (!AFUERA.test(t.n) && !m.has(t.n)) { const fin = t.n === 'Hamburguesas de pavo' ? (S.recetas.find((x) => x.id === 'hamburguesas')?.tandas.find((x) => x.id === 'hamburguesas')?.pasos || []) : []; m.set(t.n, { id: `m${r.id}.${t.id}`, nombre: t.n, n: t.n, b: t.b, ops: t.ops, min: t.m, cuanto: t.c, i: t.i, pasos: [...t.pasos, ...fin], ptm: t.ptm && [...t.ptm, ...fin], v: t.v, arte: t.arte }) } }
+  const m = new Map(), yaAB = new Set(S.recetas.filter((r) => /^ab_/.test(r.id)).map((r) => r.nombre.replace(/ AB$/, '')))
+  for (const r of S.recetas) { if (/_(a|b|c|2|f|h)$|^cal_|^vie_|^snack_|^ab_/.test(r.id)) continue; for (const t of r.tandas) if (!AFUERA.test(t.n) && !m.has(t.n) && !yaAB.has(t.n)) { const fin = t.n === 'Hamburguesas de pavo' ? (S.recetas.find((x) => x.id === 'hamburguesas')?.tandas.find((x) => x.id === 'hamburguesas')?.pasos || []) : []; m.set(t.n, { id: `m${r.id}.${t.id}`, nombre: t.n, n: t.n, b: t.b, ops: t.ops, min: t.m, cuanto: t.c, i: t.i, pasos: [...t.pasos, ...fin], ptm: t.ptm && [...t.ptm, ...fin], v: t.v, arte: t.arte }) } }
   return [...m.values()].sort((a, b) => a.nombre.localeCompare(b.nombre))
 }
 const snacks = () => S.recetas.filter((r) => /^snack_/.test(r.id)).map((r) => { const t = r.tandas[0]; return { id: `m${r.id}.${t.id}`, snack: true, nombre: t.n, n: t.n, min: t.m, cuanto: t.c, b: t.b, de: t.de, nota: t.nota, i: t.i, pasos: t.pasos, ptm: t.ptm, arte: t.arte } })
-const recetasTodas = () => [...S.recetario.map((r) => ({ snack: !!r.snack, b: r.porciones ? [r.porciones, 'porciones'] : null, n: r.nombre, id: 'u' + r.id, persona: r.persona, nombre: r.nombre, url: r.url, min: r.minutos, cuanto: r.porciones ? plural(r.porciones, 'porción', 'porciones') : '', i: renglones(r.ingredientes), pasos: renglones(r.pasos).map((x) => ({ x })) })), ...snacks(), ...delMenu()]
+// Recetas AB: van tal cual, con sus pasos de Thermomix y sus consejos
+const recetasAB = () => S.recetas.filter((r) => /^ab_/.test(r.id)).map((r) => { const t = r.tandas[0]; return { id: 'm' + r.id, ab: !!t.de, casa: !t.de, foto: !!t.foto, nombre: r.nombre, n: r.nombre, min: t.m, tt: t.tt, cuanto: t.c, de: t.de, i: t.i, pasos: t.pasos, tips: t.tips, arte: t.arte } })
+const figura = (r) => ((r.ab || r.casa) && !r.foto ? `<span class="foto"><i class="dib">${ART.prod(r.arte)}</i></span>` : platoDe(r.nombre))
+const rotulo = (r) => (r.persona ? (r.snack ? 'Snack de ' : 'De ') + per(r.persona).nombre : r.snack ? 'Snack' : r.ab ? '' : r.casa ? 'De la casa' : 'Del menú')
+const recetasTodas = () => [...S.recetario.map((r) => ({ snack: !!r.snack, b: r.porciones ? [r.porciones, 'porciones'] : null, n: r.nombre, id: 'u' + r.id, persona: r.persona, nombre: r.nombre, url: r.url, min: r.minutos, cuanto: r.porciones ? plural(r.porciones, 'porción', 'porciones') : '', i: renglones(r.ingredientes), pasos: renglones(r.pasos).map((x) => ({ x })) })), ...snacks(), ...[...recetasAB(), ...delMenu()].sort((a, b) => a.nombre.localeCompare(b.nombre))]
 const sinTilde = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
-const tarjeta = (r) => `<a class="card rc" href="#recetario-${r.id}">${r.persona ? r.url ? imagen(r.url, r.nombre) : `<span class="fi sinf">${ico(NAV.recetario)}</span>` : `<span class="fi">${platoDe(r.nombre)}</span>`}<span class="et"><b>${h(r.nombre)}</b><small>${r.persona ? (r.snack ? 'Snack de ' : 'De ') + h(per(r.persona).nombre) : r.snack ? 'Snack' : 'Del menú'}${r.min ? ' · ' + duracion(r.min) : ''}</small></span></a>`
-const tarjetas = () => { const q = sinTilde(buscaR.trim()), L = recetasTodas().filter((r) => ({ todas: true, nuestras: !!r.persona, snacks: r.snack, menu: !r.persona && !r.snack }[filtroR]) && (!q || sinTilde(r.nombre + ' ' + r.i.join(' ')).includes(q))); return L.map(tarjeta).join('') || `<div class="card vacio"><b>${q ? 'No hay recetas con eso' : 'Todavía no suben recetas'}</b><small>${q ? 'Prueba con otra palabra.' : 'Sube la primera y la ven los 4.'}</small></div>` }
+const tarjeta = (r) => `<a class="card rc" href="#recetario-${r.id}">${r.persona ? r.url ? imagen(r.url, r.nombre) : `<span class="fi sinf">${ico(NAV.recetario)}</span>` : `<span class="fi">${figura(r)}</span>`}<span class="et"><b>${h(r.nombre)}</b><small>${[rotulo(r), r.tt || (r.min ? duracion(r.min) : '')].filter(Boolean).map(h).join(' · ')}</small></span></a>`
+const tarjetas = () => { const q = sinTilde(buscaR.trim()), L = recetasTodas().filter((r) => ({ todas: true, ab: r.ab, nuestras: !!r.persona || r.casa, snacks: r.snack, menu: !r.persona && !r.snack && !r.ab && !r.casa }[filtroR]) && (!q || sinTilde(r.nombre + ' ' + r.i.join(' ')).includes(q))); return L.map(tarjeta).join('') || `<div class="card vacio"><b>${q ? 'No hay recetas con eso' : 'Todavía no suben recetas'}</b><small>${q ? 'Prueba con otra palabra.' : 'Sube la primera y la ven los 4.'}</small></div>` }
 const nuevasRec = () => (S.recetario.length ? `<section><h2>Recetas nuevas</h2><div class="recs">${recetasTodas().slice(0, Math.min(2, S.recetario.length)).map(tarjeta).join('')}</div></section>` : '')
 
 const V = {
@@ -361,15 +365,16 @@ const V = {
     const r = id && recetasTodas().find((x) => x.id === id)
     if (!r) return `<h1>Recetario</h1>${segFeed('recetario')}<button class="b" data-a="nuevaReceta" data-v="">Subir una receta</button>
     <input type="search" name="buscaR" data-b="buscaR" placeholder="Buscar receta o ingrediente" aria-label="Buscar receta o ingrediente" value="${h(buscaR)}" autocomplete="off">
-    ${segm('filtroR', [['todas', 'Todas'], ['nuestras', 'Nuestras'], ['snacks', 'Snacks'], ['menu', 'Menú']], filtroR)}
+    ${segm('filtroR', [['todas', 'Todas'], ['ab', 'AB'], ['nuestras', 'Nuestras'], ['snacks', 'Snacks'], ['menu', 'Menú']], filtroR)}
     <div class="recs" id="recs">${tarjetas()}</div>`
     const k = 'rec' + r.id
     return `<a class="volver" href="#${r.snack && vistas().some((x) => x[0] === 'cocina') ? 'cocina' : 'recetario'}">‹ ${r.snack && vistas().some((x) => x[0] === 'cocina') ? 'Cocina' : 'Recetario'}</a>
-    <article class="card plato recg">${r.persona ? r.url ? imagen(r.url, r.nombre, 'grande') : '' : platoDe(r.nombre)}<div><h1>${h(r.nombre)}</h1><div class="autor">${r.persona ? `${cara(per(r.persona).nombre)}<span>Receta de <b>${h(per(r.persona).nombre)}</b></span>` : `<span>${r.snack ? r.de ? `Snack, de <b>${h(r.de)}</b>` : 'Snack' : 'Del menú de la casa'}</span>`}</div>${r.min || r.cuanto ? `<p class="m">${[r.min ? duracion(r.min) : '', r.cuanto].filter(Boolean).map(h).join(' · ')}</p>` : ''}</div></article>
+    <article class="card plato recg">${r.persona ? r.url ? imagen(r.url, r.nombre, 'grande') : '' : figura(r)}<div><h1>${h(r.nombre)}</h1><div class="autor">${r.persona ? `${cara(per(r.persona).nombre)}<span>Receta de <b>${h(per(r.persona).nombre)}</b></span>` : `<span>${r.snack ? r.de ? `Snack, de <b>${h(r.de)}</b>` : 'Snack' : r.ab ? `Receta de <b>${h(r.de)}</b>` : r.casa ? 'Receta de la casa' : 'Del menú de la casa'}</span>`}</div>${r.min || r.cuanto ? `<p class="m">${[r.tt || (r.min ? duracion(r.min) : ''), r.cuanto].filter(Boolean).map(h).join(' · ')}</p>` : ''}</div></article>
     ${r.nota ? `<div class="card"><b>${h(r.nota)}</b></div>` : ''}
     ${eligePorc(r, k)}
     ${r.i.length ? `<section><h2>Ingredientes</h2><div class="card lista">${listaIng(r.persona ? r.i.map((x) => x.replace(/\|/g, '/')) : r.i, k, conTm(r), factor(r, k))}</div></section>` : ''}
     ${r.pasos.length ? verPasos(r, k) : ''}
+    ${r.tips?.length ? `<section><h2>Consejos</h2><div class="card"><ul class="tips">${r.tips.map((x) => `<li>${hn(x)}</li>`).join('')}</ul></div></section>` : ''}
     ${r.v ? video(r.v) : ''}
     ${r.persona === S.yo.id ? `<div class="fila"><button class="b s" data-a="nuevaReceta" data-v="${r.id.slice(1)}">Editar</button><button class="b r" data-a="borraReceta" data-v="${r.id.slice(1)}">Borrar</button></div>` : ''}`
   },

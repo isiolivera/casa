@@ -149,3 +149,6 @@ nav a.centro,nav a.centro[aria-current]{align-content:center;padding:0;font-weig
 .hs section{margin-top:8px;border-top:2px solid var(--az);padding-top:9px}.hs h2{font-size:13pt;margin-bottom:6px}.hens{display:flex;gap:16px}.hens>div{flex:var(--c) 1 0}.hens>div>div{display:grid;grid-template-columns:repeat(var(--c),minmax(0,1fr));gap:14px}.hens h3{font-size:10.5pt;color:var(--az);margin-bottom:3px}.hens p{font-size:9.5pt;line-height:1.32}.hens b{display:block;font-size:10.5pt}.hens i{font-style:normal;color:#51607F}.regla{margin-top:8px;font-size:9.5pt;color:#51607F}
 .solo h2{display:none}.solo .hens{display:block}.solo .hens>div{margin-bottom:22px}.solo .hens h3{font-size:17pt}.solo .hens b{font-size:15pt;margin-bottom:3px}.solo .hens p,.solo .regla{font-size:13pt}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.tips{margin:0;padding-left:20px;display:grid;gap:10px;line-height:1.4}
+.s5 button{font-size:14px;letter-spacing:-.01em}@media(max-width:360px){.s5 button{font-size:12.5px}}
+.recg .dib{align-items:start;padding-top:22px}.recg .foto .dib svg{height:150px}
