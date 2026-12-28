@@ -28,12 +28,12 @@ const datos = (() => {
     },
     todo: async () => {
       const t = (n) => db.from(n).select('*').then(ok), id = (await db.auth.getSession()).data.session?.user.id
-      const [personas, recetas, dias, productos, ensaladas, compras, hechos, comidas, comentarios, habitos_propios, recetario] = await Promise.all([db.from('personas').select('*').order('orden').then(ok), t('recetas'), db.from('dias').select('*').gte('fecha', new Date(Date.now() - 40 * 864e5).toISOString().slice(0, 10)).order('fecha').then(ok), t('productos'), db.from('ensaladas').select('*').order('id').then(ok), db.from('compras').select('*').order('fecha', { ascending: false }).order('id', { ascending: false }).limit(1000).then(ok), db.from('hechos').select('*').order('fecha', { ascending: false }).limit(500).then(ok), db.from('comidas').select('*').order('creado', { ascending: false }).limit(40).then((r) => r.data || []), db.from('comentarios').select('*').order('creado', { ascending: false }).limit(500).then((r) => (r.data || []).reverse()), db.from('habitos_propios').select('*').order('id').then((r) => r.data || []), db.from('recetario').select('*').order('creado', { ascending: false }).then((r) => r.data || [])])
+      const [personas, recetas, dias, productos, ensaladas, compras, hechos, comidas, comentarios, habitos_propios, recetario, recordatorios] = await Promise.all([db.from('personas').select('*').order('orden').then(ok), t('recetas'), db.from('dias').select('*').gte('fecha', new Date(Date.now() - 40 * 864e5).toISOString().slice(0, 10)).order('fecha').then(ok), t('productos'), db.from('ensaladas').select('*').order('id').then(ok), db.from('compras').select('*').order('fecha', { ascending: false }).order('id', { ascending: false }).limit(1000).then(ok), db.from('hechos').select('*').order('fecha', { ascending: false }).limit(500).then(ok), db.from('comidas').select('*').order('creado', { ascending: false }).limit(40).then((r) => r.data || []), db.from('comentarios').select('*').order('creado', { ascending: false }).limit(500).then((r) => (r.data || []).reverse()), db.from('habitos_propios').select('*').order('id').then((r) => r.data || []), db.from('recetario').select('*').order('creado', { ascending: false }).then((r) => r.data || []), db.from('recordatorios').select('*').order('hora').then((r) => r.data || [])])
       yo = personas.find((p) => p.id === id); if (!yo) throw new Error('casa')
       const f = productos.filter((p) => p.foto)
       if (f.length) { const r = await db.storage.from('fotos').createSignedUrls(f.map((p) => p.foto), 604800); (r.data || []).forEach((x, i) => (f[i].url = x.signedUrl)) }
       await enlaces([...comidas, ...recetario.filter((r) => r.foto)])
-      return { yo, personas, habitos_propios, recetario, comidas, comentarios, recetas, dias, productos, ensaladas, compras: compras.reverse(), hechos }
+      return { yo, personas, habitos_propios, recetario, recordatorios, comidas, comentarios, recetas, dias, productos, ensaladas, compras: compras.reverse(), hechos }
     },
     habitos: async (a, z) => ok(await db.from('habitos').select('*').gte('fecha', a).lte('fecha', z)),
     habito: async (x, on) => ok(on ? await db.from('habitos').upsert(x, { ignoreDuplicates: true }) : await db.from('habitos').delete().match(x)),
@@ -59,6 +59,7 @@ const datos = (() => {
     },
     borraReceta: async (r) => { ok(await db.from('recetario').delete().eq('id', r.id)); if (r.foto) await db.storage.from('comidas').remove([r.foto]) },
     borraComida: async (c) => { ok(await db.from('comidas').delete().eq('id', c.id)); await db.storage.from('comidas').remove([c.foto]) },
+    probar: async () => ok(await db.rpc('probar_aviso')),
     llave: async () => ok(await db.rpc('llave_avisos')),
     celular: async (s) => ok(await db.from('celulares').upsert({ endpoint: s.endpoint, persona: yo.id, llaves: s.keys })),
     alCambiar: (f) => { if (canal) return; canal = db.channel('casa'); for (const t of ['dias', 'productos', 'compras', 'habitos', 'hechos', 'comidas', 'comentarios', 'personas', 'habitos_propios', 'recetario']) canal.on('postgres_changes', { event: '*', schema: 'public', table: t }, f); canal.subscribe() }
