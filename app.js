@@ -12,7 +12,7 @@ const hoy = () => new Intl.DateTimeFormat('en-CA', { timeZone: zona(), year: 'nu
 const soy = (...n) => n.includes(S.yo.nombre), puede = { agregar: () => soy('Isi'), editar: () => soy('Isi'), comprar: (t) => soy('Isi') || (soy('Mauricio') && t === 'feria') }
 // Todos parten en Fotos. Paula no ve la cocina ni el menú, y Mauricio ve el menú con sus calorías
 const VISTAS = { Paula: ['fotos', 'recetario', 'habitos', 'guardado'], Mauricio: ['fotos', 'menu', 'habitos', 'guardado'], Cote: ['fotos', 'recetario', 'habitos', 'guardado'], Balti: ['inicio', 'menu', 'fotos', 'cocina', 'habitos'], Isi: ['inicio', 'menu', 'cocina', 'fotos', 'compras', 'recetario', 'habitos'] }
-const NOMBRES = { inicio: 'Hoy', menu: 'Menú', cocina: 'Cocina', fotos: 'Fotos', recetario: 'Recetas', compras: 'Compras', habitos: 'Hábitos', guardado: 'Guardado' }
+const NOMBRES = { inicio: 'Hoy', menu: 'Menú', cocina: 'Cocina', fotos: 'Fotos', recetario: 'Recetas', compras: 'Inventario', habitos: 'Hábitos', guardado: 'Guardado' }
 const vistas = () => (VISTAS[S.yo.nombre] || VISTAS.Cote).map((k) => [k, NOMBRES[k]]), hayVista = (x) => vistas().some((y) => y[0] === x)
 const cocina = () => soy('Isi', 'Balti') // los que cocinan y pueden cambiar comidas
 const AB = 'Álvaro Barrientos'
@@ -90,11 +90,11 @@ const tema = (n) => {
 }
 const TIC = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.500l5.500 5.500L20 6.500"/></svg>'
 const ahora = () => hoy()
-let contar = false, opc = [], S = null, semana = null, parte = '', vistos = new Set(), tocado = null, viaje = null, tm = true, modo = 'semana', plano = 'semana', verDe = '', diaMenu = '', corre = hoy(), ultimoHoy = hoy(), habRango = '', avisosOn = null, reloj
+let contar = false, opc = [], otraC = null, inv = 'lista', anota = '', buscaO = '', S = null, semana = null, parte = '', vistos = new Set(), tocado = null, viaje = null, tm = true, modo = 'semana', plano = 'semana', verDe = '', diaMenu = '', corre = hoy(), ultimoHoy = hoy(), habRango = '', avisosOn = null, reloj
 
 const avisar = (t) => { const a = $('#aviso'); a.textContent = t; a.hidden = true; void a.offsetWidth; a.hidden = false; clearTimeout(reloj); reloj = setTimeout(() => (a.hidden = true), 3800) }
 // Cambia en pantalla al tiro; si falla, vuelve a cargar lo real
-const porque = (e) => (/^(PGRST20|42P01|42703)/.test(e?.code || '') ? 'Falta correr el último archivo en Supabase.' : e?.message === 'vacío' ? 'Escribe un nombre.' : e?.code ? 'No se guardó. Prueba de nuevo.' : 'No se guardó. Revisa tu conexión y prueba de nuevo.')
+const porque = (e) => (/^(PGRST20|42P01|42703)/.test(e?.code || '') ? 'Falta correr el último archivo en Supabase.' : e?.message === 'vacío' ? 'Escribe un nombre.' : e?.message === 'número' ? 'Escribe un número, por ejemplo 4 o 1,5.' : e?.message === 'tarde' ? 'Ese día ya no se puede cambiar.' : e?.code ? 'No se guardó. Prueba de nuevo.' : 'No se guardó. Revisa tu conexión y prueba de nuevo.')
 async function guardar(cambio, accion, ok) {
   cambio?.(); pinta()
   try { await accion(); if (ok) avisar(ok); return true } catch (e) { console.error(e); avisar(porque(e)); await cargar(true).catch(() => {}); return false }
@@ -158,7 +158,7 @@ const FOTOS = {
 }
 const cargadas = new Set()
 const ARTE = { Galletas: 'galleta', Bavarois: 'bavarois', Cebolla: 'cebolla', 'Salsa á': 'limon', Relleno: 'pimenton', Papas: 'papa' }
-const platoDe = (n = '') => { const k = Object.keys(FOTOS).find((x) => n.startsWith(x)); return `<span class="foto ${cargadas.has(k) ? 'ok' : ''}">${arteDe(n) ? ART.plato(arteDe(n)) : `<i class="dib">${ART.prod(ARTE[Object.keys(ARTE).find((x) => n.startsWith(x))])}</i>`}${k ? `<img src="https://images.unsplash.com/photo-${FOTOS[k]}?w=800&h=460&fit=crop&q=70&auto=format" alt="" decoding="async" onload="fotoLista(this,'${k}')" onerror="this.remove()">` : ''}</span>` }
+const platoDe = (n = '') => { const k = Object.keys(FOTOS).find((x) => n.startsWith(x)); return `<span class="foto ${cargadas.has(k) ? 'ok' : ''}">${arteDe(n) ? ART.plato(arteDe(n)) : `<i class="dib">${ART.prod(ARTE[Object.keys(ARTE).find((x) => n.startsWith(x))] || freezer.busca(n)?.arte || 'olla')}</i>`}${k ? `<img src="https://images.unsplash.com/photo-${FOTOS[k]}?w=800&h=460&fit=crop&q=70&auto=format" alt="" decoding="async" onload="fotoLista(this,'${k}')" onerror="this.remove()">` : ''}</span>` }
 const arteDe = (n = '') => ([[/^pollo/i, 'pollo'], [/^pavo/i, 'pavo'], [/^zapallos/i, 'zapallos'], [/^chapsui/i, 'wok'], [/^bud/i, 'budin'], [/^tomat/i, 'tomatican'], [/^carne mong/i, 'mongoliana'], [/^piment/i, 'pimentones'], [/^camote/i, 'camotes'], [/^crema de zap/i, 'crema'], [/^crema/i, 'cremav'], [/^(wraps|fajitas)/i, 'wraps'], [/^butadon/i, 'mongoliana'], [/^(camarones al ajo|fideos)/i, 'camarones'], [/^hamb/i, 'hamburguesa'], [/^alb/i, 'albondigas'], [/^salmón con soya/i, 'salmonsoya'], [/^salm/i, 'salmon'], [/^reineta/i, 'reineta'], [/^tortilla/i, 'porotos'], [/^camarones con b/i, 'camarones2'], [/^camarones/i, 'camarones']].find((x) => x[0].test(n)) || [])[1]
 const libre = (t) => t === 'Sobras o libre'
 const hecho = (k) => S.hechos.find((x) => x.clave === k)
@@ -167,15 +167,17 @@ const duracion = (m) => (m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ' ' + (m %
 const cocineros = (d) => (d.cocina || '').split(' y ').filter(Boolean)
 // Más o menos porciones: parte en lo que toca y cambia las cantidades
 let porc = {}; try { porc = JSON.parse(localStorage.porciones || '{}') } catch {}
-const UNI = { porciones: 'porción', unidades: 'unidad', rebanadas: 'rebanada', recetas: 'receta' }
+const UNI = { porciones: 'porción', unidades: 'unidad', rebanadas: 'rebanada', recetas: 'receta', panes: 'pan', flanes: 'flan', sándwiches: 'sándwich' }
 const cuantas = (t, k) => (t.b ? porc[k] ?? t.b[0] : 1), factor = (t, k) => (t.b ? cuantas(t, k) / t.b[0] : 1)
-const paso = (t) => (t.b[1] === 'g' ? (t.n === 'Arroz' ? 60 : 50) : t.b[1] === 'recetas' ? 0.5 : 1)
+const paso = (t) => (t.b[1] === 'g' ? (t.n === 'Arroz' ? 60 : t.b[0] >= 1000 ? 100 : 50) : t.b[1] === 'ml' ? 100 : t.b[1] === 'recetas' ? 0.5 : 1)
 const fraccion = (n, q = 4) => { const e = Math.floor(n + 1e-6), r = Math.round((n - e) * q) / q; return r === 1 ? `${e + 1}` : [e || (r ? '' : '0'), { 0: '', 0.25: '1/4', 0.5: '1/2', 0.75: '3/4' }[r]].filter(Boolean).join(' ') }
 const gramos = (g, u) => (u === 'g' && g >= 1000 ? `${`${+(g / 1000).toFixed(2)}`.replace('.', ',')} kg` : `${g >= 100 ? Math.round(g / 5) * 5 : g >= 10 ? Math.round(g) : Math.max(0.5, Math.round(g * 2) / 2)}`.replace('.', ',') + ' ' + u)
-const palabra = (w, n) => { const s = Object.values(UNI).find((x) => x === w || UNI[w] === x), uno = UNI[w] || s || w.replace(/s$/, ''); return n <= 1 ? uno : { porción: 'porciones', unidad: 'unidades' }[uno] || uno + 's' }
+const palabra = (w, n) => { const s = Object.values(UNI).find((x) => x === w || UNI[w] === x), uno = UNI[w] || s || w.replace(/s$/, ''); return n <= 1 ? uno : { porción: 'porciones', unidad: 'unidades', pan: 'panes', flan: 'flanes', sándwich: 'sándwiches' }[uno] || uno + 's' }
 function escala(s, f) {
   if (s[0] === '=') return s.slice(1)
   if (f === 1) return s
+  if (s[0] === '≈') return '≈' + escala(s.slice(1), f)
+  { const d = /^(\d+) a (\d+) (kg|g|ml)\b/.exec(s); if (d) return `${gramos(d[1] * f, d[3]).split(' ')[0]} a ${gramos(d[2] * f, d[3])}` }
   const m = /^(?:(\d+) )?(\d+)\/(\d+)(?= |$)|^(\d+(?:[.,]\d+)?)/.exec(s); if (!m) return s
   const n = (m[4] ? parseFloat(m[4].replace(',', '.')) : +(m[1] || 0) + m[2] / m[3]) * f, resto = s.slice(m[0].length), u = /^ (kg|gr|g|ml)\b/.exec(resto)
   if (u) return gramos(u[1] === 'kg' ? n * 1000 : n, u[1] === 'kg' ? 'g' : u[1]) + resto.slice(u[0].length)
@@ -184,18 +186,24 @@ function escala(s, f) {
   return fraccion(r) + (w && !/^(de|por|y|en)$/.test(w[1]) ? ' ' + palabra(w[1], r) + w[2] : resto)
 }
 const enPaso = (x, f) => x.replace(/\{([^{}]+)\}/g, (m, y) => escala(y, f))
-const cuantoTx = (t, n) => (t.b[1] === 'g' ? gramos(n, 'g') : `${fraccion(n)} ${palabra(t.b[1], n)}`)
+// Las recetas sin marcas en los pasos: se cambia la cantidad solo si es la misma de un ingrediente
+const pesos = (t) => new Set(t.i.flatMap((x) => [...x.matchAll(/(\d+(?:,\d+)?) (kg|g|ml)\b/g)].map((m) => m[0])))
+const pasoTx = (t, x, f) => (f === 1 || /\{/.test(x) ? enPaso(x, f) : x.replace(/(\d+(?:,\d+)?) (kg|g|ml)\b/g, (m) => (pesos(t).has(m) ? escala(m, f) : m)))
+// A cada receta con porciones escritas se le puede cambiar la cantidad
+const conCantidad = (L) => L.forEach((r) => (r.tandas || []).forEach((t) => { if (t.b || !/^(ab|snack)_/.test(r.id)) return; const m = /^≈?(\d+(?:,\d+)?) ([a-záéíóúñ]+)/.exec(t.c || ''); if (!m) return; const n = +m[1].replace(',', '.'); t.b = m[2] === 'kg' ? [n * 1000, 'g'] : /^litro/.test(m[2]) ? [n * 1000, 'ml'] : [n, /s$|^(g|ml)$/.test(m[2]) ? m[2] : m[2] === 'pan' ? 'panes' : m[2] === 'porción' ? 'porciones' : m[2] + 's'] }))
+const cuantoTx = (t, n) => (/^(g|ml)$/.test(t.b[1]) ? gramos(n, t.b[1]) : `${fraccion(n)} ${palabra(t.b[1], n)}`)
 function eligePorc(t, k) {
   if (!t.b) return ''
-  const n = cuantas(t, k), p = paso(t), otro = n !== t.b[0], f = n / t.b[0], b = (v, s, l) => `<button data-a="porc" data-v="${h(`${v}~${t.b[0]}~${k}`)}" aria-label="${l}" ${v < p || v > t.b[0] * 6 ? 'disabled' : ''}>${s}</button>`
-  return `<section><h2>¿Cuánto quieres hacer?</h2><div class="card porc">${t.ops ? segm('porc', t.ops.map((x) => [`${x}~${t.b[0]}~${k}`, x === t.b[0] ? `${cuantoTx(t, x)}, lo que toca` : cuantoTx(t, x)]), `${n}~${t.b[0]}~${k}`) : `<div class="mm">${b(n - p, '−', 'Menos')}<b aria-live="polite">${cuantoTx(t, n)}</b>${b(n + p, '+', 'Más')}</div>`}
-    ${otro ? `<p>Cambié las cantidades de abajo.${f > 1 ? ' Si haces más, puede tardar unos minutos más. En la Thermomix no pases la marca de máximo.' : ''}${t.u ? ' Lo de guardar y congelar está pensado para lo que toca.' : ''}</p>${t.ops ? '' : `<button class="edit" data-a="porc" data-v="${h(`${t.b[0]}~${t.b[0]}~${k}`)}">Volver a ${cuantoTx(t, t.b[0])}</button>`}` : t.ops ? '' : `<p>${t.u ? 'Esto es lo que toca. ' : ''}Cambia la cantidad si quieres más o menos.</p>`}</div></section>`
+  const n = cuantas(t, k), p = paso(t), otro = n !== t.b[0], f = n / t.b[0], b = (v, s, l) => `<button data-a="porc" data-v="${h(`${v}~${t.b[0]}~${k}`)}" aria-label="${l}" ${v < p || v > t.b[0] * 10 ? 'disabled' : ''}>${s}</button>`
+  return `<section><div class="card porc"><h2>¿Cuánto quieres hacer?</h2><div class="mm">${b(n > p ? Math.max(p, +(n - p).toFixed(2)) : n - p, '−', 'Menos')}<button class="nro" data-a="porcEsc" data-v="${h(`${t.b[0]}~${t.b[1]}~${n}~${k}`)}" aria-label="Escribir la cantidad. Ahora: ${h(cuantoTx(t, n))}"><b aria-live="polite">${cuantoTx(t, n)}</b><small>Toca para escribirla</small></button>${b(+(n + p).toFixed(2), '+', 'Más')}</div>
+    ${otro ? `<p>Cambié los ingredientes${t.pasos.some((x) => /\{/.test(x.x)) ? ' y los pasos' : '. Si un paso dice otra cantidad, manda la de los ingredientes'}.${f > 1 ? ' Puede tardar unos minutos más, y en la Thermomix no pases la marca de máximo.' : ''}${t.u ? ' Lo de guardar y congelar está pensado para lo que toca.' : ''}</p><button class="edit" data-a="porc" data-v="${h(`${t.b[0]}~${t.b[0]}~${k}`)}">Volver a ${cuantoTx(t, t.b[0])}</button>` : t.u ? '<p>Esto es lo que toca hoy en el menú.</p>'.replace(' hoy', '') : ''}</div></section>`
 }
 // Para qué días es cada preparación, hasta cuándo se puede hacer y qué hacer con lo que sobra
 const pasosDe = (t) => (tm && t.ptm ? t.ptm : tm ? t.pasos.map((p) => (p.tm ? { x: p.tm } : p)) : t.pasos)
 const conTm = (t) => !soloAB() && !!t.ptm || !soloAB() && t.pasos.some((p) => p.tm)
-const listaPasos = (t, k) => { const c = tm && t.ptm ? 'q' : 'p'; return pasosDe(t).map((p, i) => `${p.h ? `<h3 class="tramo">${h(p.h)}</h3>` : ''}<button class="toca" data-a="visto" data-v="${k}|${c}${i}" aria-pressed="${vistos.has(`${k}|${c}${i}`)}"><i><span>${i + 1}</span>${TIC}</i><span>${hn(enPaso(p.x, factor(t, k)))}${p.p ? `<span class="prog">${p.p.map((x) => `<b>${hn(x)}</b>`).join('')}</span>` : ''}</span></button>`).join('') }
-const listaIng = (L, k, dos, f = 1) => L.map((x, i) => { let [n, g, m] = x.split('|'); if (g) { g = escala(g, f); m = m && escala(m, f) } else n = escala(n, f); if (dos && (tm ? /^en olla/ : /^en Thermomix/).test(m || '')) return ''; return `<button class="toca" data-a="visto" data-v="${k}|i${i}" aria-pressed="${vistos.has(`${k}|i${i}`)}"><i>${TIC}</i>${g ? `<span class="ing"><span>${hn(n)}${m ? `<small>${hn(m)}</small>` : ''}</span><b>${hn(g)}</b></span>` : `<span>${hn(n)}</span>`}</button>` }).join('')
+const listaPasos = (t, k) => { const c = tm && t.ptm ? 'q' : 'p'; return pasosDe(t).map((p, i) => `${p.h ? `<h3 class="tramo">${h(p.h)}</h3>` : ''}<button class="toca" data-a="visto" data-v="${k}|${c}${i}" aria-pressed="${vistos.has(`${k}|${c}${i}`)}"><i><span>${i + 1}</span>${TIC}</i><span>${hn(pasoTx(t, p.x, factor(t, k)))}${p.p ? `<span class="prog">${p.p.map((x) => `<b>${hn(x)}</b>`).join('')}</span>` : ''}</span></button>`).join('') }
+const listaIng = (L, k, dos, f = 1) => L.map((x, i) => { let [n, g, m] = x.split('|'); const g0 = g || ''; if (g) { g = escala(g, f); m = m && (f !== 1 && /^\D/.test(m) ? m.replace(/(\d+(?:,\d+)?) (kg|g|ml)/g, (y) => escala(y, f)) : escala(m, f)) } else n = escala(n, f); if (dos && (tm ? /^en olla/ : /^en Thermomix/).test(m || '')) return ''; const ap = !/^Agua$/.test(n) ? ` data-ing="${h(`${n}~${g || ''}~${g0}~${f}~${k}`)}"` : ''; return `<button class="toca"${ap} data-a="visto" data-v="${k}|i${i}" aria-pressed="${vistos.has(`${k}|i${i}`)}"><i>${TIC}</i>${g ? `<span class="ing"><span>${hn(n)}${m ? `<small>${hn(m)}</small>` : ''}</span><b>${hn(g)}</b></span>` : `<span>${hn(n)}</span>`}</button>` }).join('')
+const pistaIng = (t) => (soy('Isi') ? `<p class="m pista">Mantén apretado un ingrediente para agregarlo a tu lista del súper${t.b ? ' o para decir cuánto tienes' : ''}.</p>` : t.b ? '<p class="m pista">Mantén apretado un ingrediente para decir cuánto tienes.</p>' : '')
 const tipsDe = (r) => (r.tips || []).filter((x) => (tm && conTm(r)) || !/\bvaso\b|Thermomix|cestillo/.test(x))
 const verPasos = (t, k) => `<section><h2>Pasos</h2>${conTm(t) ? segm('tm', [['1', 'Con Thermomix'], ['', 'Sin Thermomix']], tm ? '1' : '') : ''}<div class="card lista pasos">${listaPasos(t, k)}</div></section>`
 const MOM = { A: 'antes de almuerzo', C: 'antes de la cena', N: 'en la noche' }
@@ -224,6 +232,7 @@ function seCome(f, t) {
   return `<section><h2>Cuándo se come</h2><div class="card cuando"><div class="cal7" style="--n:${n}"><i></i>${[...Array(n)].map((_, i) => `<b class="${i ? '' : 'coc'}">${dow(mas(f, i)).slice(0, 3)}</b>`).join('')}${[['A', 'Almuerzo'], ['C', 'Cena']].map(([m, x]) => `<small>${x}</small>${[...Array(n)].map((_, i) => `<span class="${us(i, m) ? 'si' : ''}">${us(i, m) ? TIC : ''}</span>`).join('')}`).join('')}</div>
     <p><b>Hazlo hasta</b><span>${h(hasta(f, t))}</span></p><p><b>Es para</b><span>${h(comidasDe(f, t))}${t.al ? ', y una parte va al freezer' : ''}</span></p>${sobra ? `<p><b>Si sobra</b><span>${sobra}</span></p>` : ''}</div></section>`
 }
+const nomT = (t) => (t.id === 'otra' ? t.n : t.n === 'Hamburguesas de pavo' && t.u ? 'Armar las hamburguesas' : t.n === 'Hamburguesas' && t.u ? 'Cocinar las hamburguesas ya armadas' : t.n)
 const wraps = (d) => /^(wraps|fajitas)/i.test(d.cena)
 const quienCocina = (d) => (wraps(d) ? 'Cada uno arma el suyo' : d.cocina ? 'Cocina ' + d.cocina : !d.receta ? '' : 'Solo calentar')
 const quienCena = (d) => (wraps(d) || !d.cocina ? quienCocina(d) : cocineros(d).length > 1 ? (soy('Isi') ? 'La haces tú' : 'La hace Isi') : d.cocina === S.yo.nombre ? 'Cocinas tú' : quienCocina(d))
@@ -241,7 +250,7 @@ const ico = (x) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" s
 // Todo lo que hay que hacer un día, con su persona
 function tareas(f) {
   const d = D(f), t = [], r = d && R(d.receta)
-  viajes().filter((x) => x.fecha === f && x.tienda === 'super').forEach((x) => t.push({ k: `${f}|${x.tienda}`, q: 'Isi', h: '10:00', x: 'Ir al supermercado', s: x.falta ? `Faltan ${plural(x.falta, 'producto', 'productos')}` : 'Todo comprado', l: '#compras', v: `${x.fecha}|${x.tienda}` }))
+  viajes().filter((x) => x.fecha === f && x.tienda === 'super').forEach((x) => t.push({ k: `${f}|${x.tienda}`, q: 'Isi', h: '10:00', x: 'Ir al supermercado', s: porComprar().length ? `Tienes ${plural(porComprar().length, 'cosa', 'cosas')} en tu lista` : 'Tu lista está vacía', l: '#compras' }))
   ;(S.recordatorios || []).forEach((x) => t.push({ k: `${f}|r${x.id}`, q: S.yo.nombre, h: x.hora, x: x.texto, s: x.nota }))
   if (!d) return t.sort((a, z) => (a.h || '99').localeCompare(z.h || '99'))
   if (r) for (const q of cocineros(d)) t.push({ k: `${f}|cocina|${q}`, q, h: d.hora, x: titulo(d), coc: 1, fin: listas(d, q) === mias(d, q).length, l: `#cocina-${f}` })
@@ -308,7 +317,7 @@ function delMenu() {
 }
 const snacks = () => S.recetas.filter((r) => /^snack_/.test(r.id)).map((r) => { const t = r.tandas[0]; return { id: `m${r.id}.${t.id}`, snack: true, nombre: t.n, n: t.n, min: t.m, cuanto: t.c, b: t.b, de: t.de, nota: t.nota, i: t.i, pasos: t.pasos, ptm: t.ptm, arte: t.arte } })
 // Recetas AB: van tal cual, con sus pasos de Thermomix y sus consejos
-const recetasAB = () => S.recetas.filter((r) => /^ab_/.test(r.id)).map((r) => { const t = r.tandas[0]; return { id: 'm' + r.id, ab: !!t.de, casa: !t.de, foto: !!t.foto, g: t.g, nombre: r.nombre.replace(/ AB$/, ''), n: r.nombre, min: t.m, tt: t.tt, cuanto: t.c, de: t.de, i: t.i, pasos: t.pasos, ptm: t.ptm, tips: t.tips, arte: t.arte } })
+const recetasAB = () => S.recetas.filter((r) => /^ab_/.test(r.id)).map((r) => { const t = r.tandas[0]; return { id: 'm' + r.id, ab: !!t.de, casa: !t.de, foto: !!t.foto, g: t.g, b: t.b, nombre: r.nombre.replace(/ AB$/, ''), n: r.nombre, min: t.m, tt: t.tt, cuanto: t.c, de: t.de, i: t.i, pasos: t.pasos, ptm: t.ptm, tips: t.tips, arte: t.arte } })
 const figura = (r) => ((r.ab || r.casa) && !r.foto ? `<span class="foto"><i class="dib">${ART.prod(r.arte)}</i></span>` : platoDe(r.nombre))
 const rotulo = (r) => (r.persona ? (r.snack ? 'Snack de ' : 'De ') + per(r.persona).nombre : r.snack ? 'Snack' : r.ab ? (soloAB() ? '' : AB) : r.casa ? 'De la casa' : 'Del menú')
 const soloAB = () => soy('Paula') // Paula ve solo las de Álvaro Barrientos, sin Thermomix
@@ -331,6 +340,48 @@ const gente = () => S.personas.filter((p) => p.id !== S.yo.id && !noSeVen(p.nomb
 const noSeVen = (n) => (soy('Paula') && n === 'Mauricio') || (soy('Mauricio') && n === 'Paula') // la base tampoco se lo manda
 const kc = (d) => [(d.alm_kcal || 0) + (d.cena_kcal || 0), (d.alm_prot || 0) + (d.cena_prot || 0)]
 const mil = (n) => String(n).replace(/\B(?=(\d{3})+$)/, '.')
+
+// ---- Lista del súper: la llena solo Isi
+const porComprar = () => (S.lista || []).filter((x) => !x.comprado), yaCompre = () => (S.lista || []).filter((x) => x.comprado).sort((a, b) => b.comprado.localeCompare(a.comprado) || b.id - a.id)
+const limpio = (t) => sinTilde(t).replace(/\(.*?\)/g, '').replace(/\b(frescos?|light|picad[oa]s?|rallad[oa]s?|sin .*|en .*|para .*|congelad[oa]s?)\b/g, '').replace(/\s+/g, ' ').replace(/s$/, '').trim()
+const prodDe = (n) => { const q = limpio(n); return S.productos.find((p) => limpio(p.nombre) === q) || (q.length > 3 && S.productos.find((p) => limpio(p.nombre).startsWith(q) || q.startsWith(limpio(p.nombre)))) || null }
+const dibDe = (n) => prodDe(n)?.arte || freezer.busca(n)?.arte
+const enLista = (n) => porComprar().find((x) => limpio(x.nombre) === limpio(n))
+const sugerencias = () => { const q = sinTilde(anota.trim()); if (q.length < 2) return ''; return S.productos.filter((p) => sinTilde(p.nombre).includes(q) && !enLista(p.nombre)).slice(0, 5).map((p) => `<button type="button" data-a="sumar" data-v="${h(p.nombre)}">${h(p.nombre)}</button>`).join('') }
+const filaL = (x) => { const p = prodDe(x.nombre), on = !!x.comprado; return `<div class="fl ${on ? 'si' : ''}"><button class="chk" data-a="compre" data-v="${x.id}" aria-pressed="${on}" aria-label="${h(x.nombre)}, comprado">${TIC}</button><span class="img">${p?.url ? `<img src="${h(p.url)}" alt="">` : ART.prod(dibDe(x.nombre))}</span><button class="nom" data-a="editaL" data-v="${x.id}"><b>${h(x.nombre)}</b><small>${on ? `Comprado ${hace(x.comprado)}` : h(x.cantidad)}</small></button></div>` }
+const pideMenu = () => { const v = viajes().filter((x) => x.fecha >= hoy()); return [v.find((x) => x.tienda === 'super'), v.find((x) => x.tienda === 'feria')].filter(Boolean) }
+function verLista() {
+  const L = porComprar(), C = yaCompre(), M = pideMenu()
+  return `<form class="anota" data-f="anota"><input name="anota" data-b="anota" value="${h(anota)}" placeholder="¿Qué falta comprar?" aria-label="¿Qué falta comprar?" maxlength="80" autocomplete="off" enterkeyhint="done"><button class="b">Agregar</button></form><div class="sug" id="sug">${sugerencias()}</div>
+    <section><div class="top"><h2>Por comprar</h2>${L.length ? `<a class="edit" target="_blank" rel="noopener" href="${h(wa('*Lista del súper*\n' + L.map((x) => `- ${x.nombre}${x.cantidad ? ': ' + x.cantidad : ''}`).join('\n')))}">WhatsApp</a>` : ''}</div>
+    ${L.length ? `<div class="card lista fls">${L.map(filaL).join('')}</div><p class="m">Marca el círculo cuando lo compres. Toca el nombre para poner la cantidad.</p>` : '<div class="card"><b>No falta nada</b><small>Escribe arriba, o mantén apretado un ingrediente en cualquier receta.</small></div>'}</section>
+    ${C.length ? `<section><div class="top"><h2>Ya compré</h2><button class="edit" data-a="limpiaL">Borrar todo</button></div><div class="card lista fls">${C.slice(0, 40).map(filaL).join('')}</div><p class="m">Si se acaba algo, desmárcalo y vuelve a la lista.</p></section>` : ''}
+    ${M.length ? `<section class="card pide"><b>¿Quieres ver lo que pide el menú?</b><small>No se agrega solo. Tú eliges qué sumar.</small>${M.map((x) => `<button class="lk" data-a="pide" data-v="${x.k}">${x.tienda === 'feria' ? 'Feria' : 'Súper'} del ${corta(x.fecha)} ›</button>`).join('')}</section>` : ''}`
+}
+// ---- Freezer
+const venceC = (x) => { const g = freezer.guia(x.tipo); return g ? freezer.vence(x.fecha, g.meses) : '' }
+const quedanC = (x) => { const v = venceC(x); return v ? Math.round((F(v) - F(hoy())) / 864e5) : 9999 }
+const cantC = (x) => { const n = +x.cantidad; return /^(g|ml)$/.test(x.unidad) ? gramos(n, x.unidad) : x.unidad === 'kg' ? `${`${n}`.replace('.', ',')} kg` : `${fraccion(n)} ${palabra(x.unidad, n)}` }
+const fechaC = (f) => `${F(f).getDate()} de ${ML[F(f).getMonth()]}${f.slice(0, 4) !== hoy().slice(0, 4) ? ' de ' + f.slice(0, 4) : ''}`
+const estadoC = (x) => { const n = quedanC(x), v = venceC(x); return !v ? '<em>Sin fecha máxima</em>' : n < 0 ? `<em class="mal">Se pasó el ${fechaC(v)}</em>` : n <= 14 ? `<em class="ojo">Cómelo antes del ${fechaC(v)}</em>` : `<em>Hasta el ${fechaC(v)}</em>` }
+const enFreezer = () => [...(S.congelados || [])].sort((a, b) => quedanC(a) - quedanC(b) || a.id - b.id)
+function verFreezer() {
+  const L = enFreezer()
+  return `<button class="b" data-a="congela" data-v="">Anotar algo que congelé</button>
+    ${L.length ? `<div class="card lista fz">${L.map((x) => `<button data-a="verC" data-v="${x.id}"><span class="img">${ART.prod(freezer.guia(x.tipo)?.arte || dibDe(x.nombre))}</span><span><b>${h(x.nombre)}</b><small>${h(cantC(x))} · congelado ${hace(x.fecha)}</small>${estadoC(x)}</span></button>`).join('')}</div><p class="m">Primero sale lo que hay que comer antes. Toca uno para ver cómo se descongela o para descontar.</p>` : '<div class="card"><b>El freezer está vacío</b><small>Anota lo que congeles y te digo hasta cuándo lo puedes comer.</small></div>'}
+    <button class="b s" data-a="guiaC">¿Cómo se congela cada cosa?</button>`
+}
+const pasosC = (g, solo) => `${solo !== 'desc' ? `<section><h3>Cómo se congela</h3><p class="env">${h(g.en)}</p><ol class="ol">${g.como.map((x) => `<li>${hn(x)}</li>`).join('')}</ol></section>` : ''}${solo !== 'como' ? `<section><h3>Cómo se descongela</h3><ol class="ol">${g.desc.map((x) => `<li>${hn(x)}</li>`).join('')}</ol></section>` : ''}`
+// Al escribir el nombre, sale al tiro hasta cuándo dura y cómo se guarda
+function previaC(f) { const t = f.tipo.value, g = freezer.guia(t), no = freezer.no(f.nombre.value), fe = f.fecha.value || hoy(); return `${no ? `<p class="nocong"><b>No conviene congelarlo:</b> ${no}.</p>` : ''}${g ? `<div class="tope"><small>Cómelo antes del</small><strong>${fechaC(freezer.vence(fe, g.meses))}</strong><small>Dura hasta ${plural(g.meses, 'mes', 'meses')} en el freezer</small></div>${pasosC(g)}` : no ? '' : `<p class="m">${f.nombre.value.trim().length > 2 ? 'No reconozco qué es. Elige arriba a qué se parece y te digo cuánto dura.' : 'Escribe qué es y te digo hasta cuándo dura.'}</p>`}` }
+const UNC = ['unidades', 'porciones', 'potes', 'bolsas', 'g', 'kg']
+const formC = (x) => `<form data-f="congela" data-v="${x.id || ''}" style="display:grid;gap:14px">${campo('nombre', '¿Qué es?', x.nombre || '', 'maxlength="80" required autocomplete="off" placeholder="Ej: ñoquis"')}<label>Se parece a<select name="tipo"><option value="">Elegir</option>${CONGELAR.map((g) => `<option value="${g.k}" ${g.k === x.tipo ? 'selected' : ''}>${h(g.n)}</option>`).join('')}</select></label><div class="fila">${campo('cantidad', 'Cuánto', x.cantidad ? `${+x.cantidad}`.replace('.', ',') : '', 'required inputmode="decimal" autocomplete="off" placeholder="4"')}<label>Medida<select name="unidad">${UNC.map((u) => `<option ${u === (x.unidad || 'unidades') ? 'selected' : ''}>${u}</option>`).join('')}</select></label></div>${campo('fecha', '¿Qué día lo congelaste?', x.fecha || hoy(), `type="date" required max="${hoy()}"`)}${campo('nota', 'Nota, si quieres', x.nota || '', 'maxlength="200" autocomplete="off" placeholder="Ej: sin sal"')}<div id="previaC"></div><button class="b">Guardar</button></form>`
+const abreC = (t, x) => { abrir(t, formC(x)); const f = $('[data-f=congela]', dlg); f.dataset.auto = x.tipo ? '' : '1'; $('#previaC').innerHTML = previaC(f) }
+const mueveC = (e) => { const f = e.target.closest?.('[data-f=congela]'); if (!f || !['nombre', 'tipo', 'fecha'].includes(e.target.name)) return; if (e.target.name === 'tipo') f.dataset.auto = ''; if (e.target.name === 'nombre' && f.dataset.auto) f.tipo.value = freezer.busca(f.nombre.value)?.k || ''; $('#previaC').innerHTML = previaC(f) }
+const numero = (t) => { const m = /^(\d+) (\d+)\/(\d+)$|^(\d+)\/(\d+)$/.exec(String(t).trim()); return m ? (m[4] ? m[4] / m[5] : +m[1] + m[2] / m[3]) : parseFloat(String(t).replace(',', '.')) }
+// ---- Otra comida para un día
+const recetasO = () => { const q = sinTilde(buscaO.trim()), L = recetasTodas().filter((r) => !r.snack && r.g !== 'd' && r.g !== 'p' && r.pasos.length && (!q || sinTilde(r.nombre + ' ' + r.i.join(' ')).includes(q))); return L.slice(0, q ? 12 : 5).map((r) => `<button class="item opc" data-a="otraDe" data-v="r|${r.id}"><span class="mini">${r.url ? `<img src="${h(r.url)}" alt="">` : figura(r)}</span><div><b>${h(r.nombre)}</b><small>${[rotulo(r), r.tt || (r.min ? duracion(r.min) : '')].filter(Boolean).map(h).join(' · ')}</small></div></button>`).join('') || '<p class="m">No hay recetas con eso.</p>' }
+const botonOtra = (f) => { const d = D(f); if (!cocina() || !d || f < hoy()) return ''; const c = motor().cambiada(f); return c ? `<button class="b s" data-a="vuelve" data-v="${f}">Volver a lo que tocaba</button>` : `<button class="b s" data-a="otra" data-v="${f}">${libre(d.cena) ? 'Poner una comida este día' : '¿No te apetece? Elige otra cena'}</button>` }
 
 const V = {
   inicio() {
@@ -359,7 +410,7 @@ const V = {
     const d = D(f); if (soy('Mauricio') && d) { diaMenu = f; plano = 'dia'; return menuM() } if (!d) return '<h1>No hay menú para ese día</h1><a class="b" href="#menu">Ver el menú</a>'
     const T = tareas(f), pl = (t, x, k, p, s, b, e, alt = '') => `<section class="card plato">${platoDe(x)}<div><div><p class="m">${t}</p><h2>${h(x)}</h2>${e ? `<small class="en">${h(enTxt(e))}</small>` : ''}${alt}<p class="m">${[s, soy('Mauricio') ? '' : macros(k, p)].filter(Boolean).join(' · ')}</p></div>${b}</div></section>`
     return `<a class="volver" href="#menu">‹ Menú</a><h1>${dow(f)} ${F(f).getDate()} de ${ML[F(f).getMonth()]}</h1>
-    ${libre(d.cena) ? '<div class="card"><b>Libre. Se come lo que quede en el refri</b></div>' : pl('Almuerzo', d.almuerzo, d.alm_kcal, d.alm_prot, F(f).getDay() === 0 || d.feriado ? todos(d) : dos(d) ? 'Mauricio' : d.alm_balti ? `Mauricio. Balti lleva su pote de ${d.alm_balti.toLowerCase()}` : 'Mauricio y Balti', botonCambio(f, 'A'), d.ens_alm) + pl('Cena', d.cena, d.cena_kcal, d.cena_prot, quienCena(d), soy('Mauricio') ? '' : `<a class="b" href="#cocina-${f}">${d.cocina ? 'Ver qué se cocina' : 'Ver cómo'}</a>${botonCambio(f, 'C')}`, d.ens_cena, altTxt(d))}
+    ${libre(d.cena) ? `<div class="card"><b>Libre. Se come lo que quede en el refri</b></div>${botonOtra(f)}` : pl('Almuerzo', d.almuerzo, d.alm_kcal, d.alm_prot, F(f).getDay() === 0 || d.feriado ? todos(d) : dos(d) ? 'Mauricio' : d.alm_balti ? `Mauricio. Balti lleva su pote de ${d.alm_balti.toLowerCase()}` : 'Mauricio y Balti', botonCambio(f, 'A'), d.ens_alm) + pl('Cena', d.cena, d.cena_kcal, d.cena_prot, quienCena(d), soy('Mauricio') ? '' : `<a class="b" href="#cocina-${f}">${d.cocina ? 'Ver qué se cocina' : 'Ver cómo'}</a>${botonOtra(f)}`, d.ens_cena, altTxt(d))}
     ${T.length ? `<section><h2>Quién hace qué</h2><div class="card lista">${T.map((x) => `<div class="tarea"><b>${h(x.q)}</b><span>${h(x.x)}</span><span>${h(x.h || '')}</span></div>`).join('')}</div></section>` : ''}`
   },
   // 1. elige el día  2. qué cocinas  3. dónde queda cada cosa
@@ -368,43 +419,41 @@ const V = {
     const W = [...new Set(S.dias.map((x) => domingo(x.fecha)))], w = domingo(f), i = W.indexOf(w), b = (n, l, t) => (W[n] ? `<a href="#cocina-${mas(f, 7 * (n - i))}" aria-label="${l}">${t}</a>` : '<span></span>')
     const cs = cocineros(d), q = cs.length > 1 ? (cs.includes(parte) ? parte : cs.includes(yo) ? yo : cs[0]) : cs[0]
     const cab = `<h1>Cocina</h1><div class="card semana"><div class="pag">${b(i - 1, 'Semana anterior', '‹')}<h2>Semana ${numSem(w)}</h2>${b(i + 1, 'Semana siguiente', '›')}</div><div class="tira7">${S.dias.filter((x) => domingo(x.fecha) === w).map((x) => { const c = cocineros(x); return `<a href="#cocina-${x.fecha}" class="${c.includes(yo) ? 'mio' : ''}" ${x.fecha === f ? 'aria-current="date"' : ''}><span>${dow(x.fecha).slice(0, 3)}</span><b>${F(x.fecha).getDate()}</b><small>${c.length > 1 ? 'Los 2' : c[0] || (x.receta ? 'Nadie' : 'Libre')}</small></a>` }).join('')}</div></div>`
-    const snk = `<section><h2>Snacks</h2><p class="m">Para cuando se te antoje. No están en el menú ni en las compras.</p><div class="recs">${recetasTodas().filter((r) => r.snack).map(tarjeta).join('')}</div><button class="b s" data-a="nuevaReceta" data-v="" data-snack="1">Agregar un snack</button></section>
+    const nfz = (S.congelados || []).length, irFz = `<a class="card irfz" href="${soy('Isi') ? '#compras-freezer' : '#freezer'}"><i>${ico(SITIO.freezer[1])}</i><span><b>Lo que hay en el freezer</b><small>${nfz ? plural(nfz, 'cosa anotada', 'cosas anotadas') : 'Todavía no anotas nada'}</small></span></a>`
+    const snk = `<section><h2>Snacks</h2><p class="m">Para cuando se te antoje. No están en el menú.</p><div class="recs">${recetasTodas().filter((r) => r.snack).map(tarjeta).join('')}</div><button class="b s" data-a="nuevaReceta" data-v="" data-snack="1">Agregar un snack</button></section>
     <a class="lk" style="justify-self:center" href="#recetario">Ver el recetario de todos ›</a>`
-    if (!d.receta) return cab + `<div class="card"><b>${dow(f)} ${F(f).getDate()}: no se cocina</b><small>Día libre. Se come lo que quede en el refri.</small></div>` + snk
-    const r = R(d.receta), filas = (L) => `<div class="card lista">${L.map((t, n) => { const k = `${f}|c|${t.id}`, on = hecho(k); return `<div class="prep ${on ? 'si' : ''}"><button class="num" data-a="hecho" data-v="${k}" aria-pressed="${!!on}" aria-label="${h(t.n)}, listo">${on ? TIC : L.length > 1 ? n + 1 : ''}</button><a href="#receta-${f}-${t.id}"><span class="img">${ART.prod(t.arte)}</span><span><b>${h(t.n)}</b><small>${t.m} min</small><small class="para">${h(t.para)}</small>${t.lim && !on && limite(f, t) >= ahora() ? `<small class="plazo ${limite(f, t) > f ? 'hol' : ''}">Hasta ${h(hasta(f, t))}</small>` : ''}</span></a></div>` }).join('')}</div>`
+    if (!d.receta) return cab + `<div class="card"><b>${dow(f)} ${F(f).getDate()}: no se cocina</b><small>Día libre. Se come lo que quede en el refri.</small></div>${botonOtra(f)}${irFz}` + snk
+    const r = R(d.receta), filas = (L) => `<div class="card lista">${L.map((t, n) => { const k = `${f}|c|${t.id}`, on = hecho(k); return `<div class="prep ${on ? 'si' : ''}"><button class="num" data-a="hecho" data-v="${k}" aria-pressed="${!!on}" aria-label="${h(t.n)}, listo">${on ? TIC : L.length > 1 ? n + 1 : ''}</button><a href="#receta-${f}-${t.id}"><span class="img">${ART.prod(t.arte)}</span><span><b>${h(nomT(t))}</b><small>${t.m} min</small><small class="para">${h(t.para)}</small>${t.lim && !on && limite(f, t) >= ahora() ? `<small class="plazo ${limite(f, t) > f ? 'hol' : ''}">Hasta ${h(hasta(f, t))}</small>` : ''}</span></a></div>` }).join('')}</div>`
     const suyas = q ? mias(d, q) : r.tandas, cada = q ? r.tandas.filter((t) => t.q === 'Cada uno') : [], rep = r.reparto.filter((x) => q && (!x.p || x.p === q)), ex = cada.length ? `<section><h2>La cena, cada uno la suya</h2>${filas(cada)}</section>` : ''
     return `${cab}${cs.length > 1 ? segm('parte', cs.map((x) => [x, x === yo ? 'Tu parte' : 'Lo de ' + x]), q) : ''}
     ${q ? hero(d, q) : `<div class="card"><b>${dow(f)} ${F(f).getDate()}: no se cocina</b><small>La cena ya está hecha, solo se calienta.</small></div>`}
+    ${botonOtra(f)}
     ${q === yo || !q ? '' : ex}
     <section><h2>${!q ? 'Cómo se calienta' : q === yo ? 'Primero, cocina' : `Lo que cocina ${h(q)}`}</h2>${q === yo ? '<p class="m">Toca cada una para ver la receta.</p>' : ''}${filas(suyas)}</section>
     ${rep.length ? `<section><h2>${q === yo ? 'Después, guarda' : 'Dónde queda cada cosa'}</h2><div class="card lista">${Object.keys(SITIO).map((a) => { const L = rep.filter((x) => x.a === a); return L.length ? `<div class="sitio ${a}"><i>${ico(SITIO[a][1])}</i><div><b>${SITIO[a][0]}</b>${L.map((x) => `<p><strong>${h(x.t)}</strong> <span>${h(x.q)}</span><br>${hn(x.x)}</p>`).join('')}</div></div>` : '' }).join('')}</div></section>` : ''}
     ${q === yo ? ex : ''}
-    ${snk}`
+    ${irFz}${snk}`
   },
   // Una sola preparación por pantalla
   receta(v) {
     const f = v.slice(0, 10), d = D(f), r = d && R(d.receta), t = r?.tandas.find((x) => x.id === v.slice(11)); if (!t) return V.cocina(f)
     const q = t.q || d.cocina, L = r.tandas.filter((x) => (x.q || d.cocina) === q), n = L.indexOf(t), k = `${f}|c|${t.id}`, on = hecho(k), sig = L.find((x, i) => i > n && !hecho(`${f}|c|${x.id}`)) || L.find((x) => x !== t && !hecho(`${f}|c|${x.id}`))
     return `<a class="volver" href="#cocina-${f}">‹ ${dow(f)} ${F(f).getDate()}</a>
-    <header class="rec"><span class="img">${ART.prod(t.arte)}</span><div>${L.length > 1 ? `<p class="m">${n + 1} de ${L.length}</p>` : ''}<h1>${h(t.n)}</h1></div></header>
+    <header class="rec"><span class="img">${ART.prod(t.arte)}</span><div>${L.length > 1 ? `<p class="m">${n + 1} de ${L.length}</p>` : ''}<h1>${h(nomT(t))}</h1></div></header>
     <div class="card datos"><p><small>Tiempo</small><b>${t.m} min</b></p><p><small>${t.b ? 'Lo que toca' : 'Cuánto'}</small><b>${h(t.c)}</b></p>${t.u ? '' : `<p><small>Para</small><b class="para">${h(t.para)}</b></p>`}</div>
-    ${seCome(f, t)}
     ${eligePorc(t, k)}
-    ${t.i.length ? `<section><h2>Necesitas</h2><div class="card lista">${listaIng(t.i, k, conTm(t), factor(t, k))}</div></section>` : ''}
+    ${seCome(f, t)}
+    ${t.i.length ? `<section><h2>Necesitas</h2>${pistaIng(t)}<div class="card lista">${listaIng(t.i, k, conTm(t), factor(t, k))}</div></section>` : ''}
     ${verPasos(t, k)}
     ${t.v ? video(t.v) : ''}
+    ${t.u && !t.cg ? `<button class="b s" data-a="congela" data-v="${h(t.n.replace(/ AB$/, ''))}">Anotar lo que congelé</button>` : ''}
     <div class="fin"><button class="b ${on ? 's' : ''}" data-a="termine" data-v="${k}">${on ? 'Marcar como pendiente' : 'Terminé'}</button>${sig ? `<a class="lk" href="#receta-${f}-${sig.id}">${L.indexOf(sig) < n ? 'Te falta' : on ? 'Sigue' : 'Después sigue'}: ${h(sig.n)} ›</a>` : on ? `<a class="lk" href="#cocina-${f}">Ver qué guardar ›</a>` : ''}</div>`
   },
-  compras() {
-    const v = viajes(); if (!v.some((x) => x.k === viaje)) viaje = elegirViaje(v)
-    const [fecha, tienda] = (viaje || '').split('|'), L = S.compras.filter((c) => c.fecha === fecha && c.tienda === tienda), falta = L.filter((c) => !c.comprado), cats = [...new Set(L.map((c) => P(c.producto).categoria))]
-    return `<div class="top"><h1>${tienda === 'feria' ? 'Feria' : 'Supermercado'}</h1><span class="m">${L.length ? `${L.length - falta.length} de ${L.length}` : ''}</span></div>
-    ${L.length ? barra('compras', L.length - falta.length, L.length) : ''}
-    <div class="chips">${v.map((x) => `<button data-a="viaje" data-v="${x.k}" aria-pressed="${x.k === viaje}"><b>${x.tienda === 'feria' ? 'Feria' : 'Súper'} ${corta(x.fecha).slice(4)}</b>${x.falta ? 'Faltan ' + x.falta : 'Listo'}</button>`).join('')}</div>
-    ${puede.comprar(tienda) || !fecha ? '' : `<p class="m">Puedes agregar productos. ${tienda === 'feria' ? 'Mauricio' : 'Isi'} los marca al comprar.</p>`}
-    <div class="fila">${puede.agregar() ? '<button class="b s" data-a="agregar">Agregar</button>' : ''}${falta.length && soy('Isi') ? `<a class="b s" target="_blank" rel="noopener" href="${h(wa(textoLista(fecha, tienda, falta)))}">WhatsApp</a>` : ''}</div>
-    ${cats.map((k) => `<h2>${h(k)}</h2><div class="grid">${L.filter((c) => P(c.producto).categoria === k).map((c) => { const p = P(c.producto); return `<article class="prod ${c.comprado ? 'si' : ''}"><${puede.comprar(tienda) ? `button data-a="comprar" data-v="${c.id}" aria-pressed="${!!c.comprado}"` : 'div'} class="marcar">${img(p)}${puede.comprar(tienda) || c.comprado ? `<span class="tic">${TIC}</span>` : ''}<b>${h(p.nombre)}</b>${p.marca ? `<small>${h(p.marca)}</small>` : ''}<small>${h(c.cantidad)}</small>${c.comprado ? `<small class="ok">Comprado ${corta(c.comprado)}</small>` : c.nota ? `<small>${h(c.nota)}</small>` : ''}</${puede.comprar(tienda) ? 'button' : 'div'}>${puede.editar() ? `<button class="edit" data-a="editar" data-v="${c.id}" aria-label="Editar ${h(p.nombre)}">${p.marca && p.foto ? 'Editar' : 'Marca y foto'}</button>` : ''}</article>` }).join('')}</div>`).join('') || '<div class="card"><p>No hay productos en esta lista.</p></div>'}`
+  compras(x) {
+    if (x === 'freezer' || x === 'lista') inv = x
+    return `<h1>Inventario</h1>${segm('inv', [['lista', 'Lista del súper'], ['freezer', 'Freezer']], inv)}${inv === 'freezer' ? verFreezer() : verLista()}`
   },
+  freezer() { return `<a class="volver" href="#cocina">‹ Cocina</a><h1>Freezer</h1>${verFreezer()}` },
   fotos() {
     const G = gente(); if (verDe && !G.some((p) => p.id === verDe)) verDe = ''
     const L = S.comidas.filter((c) => !verDe || c.persona === verDe), lib = cocina() ? `${hayVista('recetario') ? '' : `<a href="#recetario" aria-label="Recetas">${ico(NAV.recetario)}</a>`}<a href="#guardado" aria-label="Guardado">${ico(NAV.guardado)}</a>` : ''
@@ -430,10 +479,11 @@ const V = {
     <article class="card plato recg">${r.persona ? r.url ? imagen(r.url, r.nombre, 'grande') : '' : figura(r)}<div><h1>${h(r.nombre)}</h1><div class="autor">${r.persona ? `${cara(per(r.persona).nombre)}<span>Receta de <b>${h(per(r.persona).nombre)}</b></span>` : `<span>${r.snack ? r.de ? `Snack, de <b>${h(r.de)}</b>` : 'Snack' : r.ab ? `Receta de <b>${h(r.de)}</b>` : r.casa ? 'Receta de la casa' : 'Del menú de la casa'}</span>`}</div>${r.min || r.cuanto ? `<p class="m">${[r.tt || (r.min ? duracion(r.min) : ''), r.cuanto].filter(Boolean).map(h).join(' · ')}</p>` : ''}</div></article>
     ${r.nota ? `<div class="card"><b>${h(r.nota)}</b></div>` : ''}
     ${eligePorc(r, k)}
-    ${r.i.length ? `<section><h2>Ingredientes</h2><div class="card lista">${listaIng(r.persona ? r.i.map((x) => x.replace(/\|/g, '/')) : r.i, k, conTm(r), factor(r, k))}</div></section>` : ''}
+    ${r.i.length ? `<section><h2>Ingredientes</h2>${pistaIng(r)}<div class="card lista">${listaIng(r.persona ? r.i.map((x) => x.replace(/\|/g, '/')) : r.i, k, conTm(r), factor(r, k))}</div></section>` : ''}
     ${r.pasos.length ? verPasos(r, k) : ''}
     ${tipsDe(r).length ? `<section><h2>Consejos</h2><div class="card"><ul class="tips">${tipsDe(r).map((x) => `<li>${hn(x)}</li>`).join('')}</ul></div></section>` : ''}
     ${r.v ? video(r.v) : ''}
+    ${cocina() ? `<button class="b s" data-a="congela" data-v="${h(r.nombre)}">Anotar lo que congelé</button>` : ''}
     ${r.persona === S.yo.id ? `<div class="fila"><button class="b s" data-a="nuevaReceta" data-v="${r.id.slice(1)}">Editar</button><button class="b r" data-a="borraReceta" data-v="${r.id.slice(1)}">Borrar</button></div>` : ''}`
   },
   ajustes() {
@@ -465,7 +515,7 @@ const V = {
 // Tarjeta grande del día: dibujo, quién, cuánto rato y avance
 const hero = (d, q, ir) => {
   const L = mias(d, q), n = listas(d, q), yo = q === S.yo.nombre, fin = n === L.length, e = ir ? 'a' : 'div'
-  return `<${e} class="hero ${fin ? 'fin2' : ''}" ${ir ? `href="#cocina-${d.fecha}"` : ''}><div class="pinta">${platoDe(nombreDia(d, q))}${humo}</div><div class="txt"><small>${ir ? `${h(d.hora)} · ${duracion(minutos(d, q))}` : `${dow(d.fecha)} ${F(d.fecha).getDate()} · ${yo ? 'cocinas tú' : 'cocina ' + h(q)} · ${duracion(minutos(d, q))}`}</small><h2>${h(titulo(d))}</h2>${ir ? `<p>${h(lista(L.map((t) => t.n.toLowerCase())).replace(/^./, (c) => c.toUpperCase()))}</p>` : ''}<div class="av">${barra(`${d.fecha}${q}`, n, L.length)}<span>${fin ? 'Todo listo' : `${n} de ${L.length}`}</span></div>${ir ? `<span class="b">${fin ? 'Ver' : n ? 'Seguir cocinando' : 'Empezar'}</span>` : ''}</div></${e}>`
+  return `<${e} class="hero ${fin ? 'fin2' : ''}" ${ir ? `href="#cocina-${d.fecha}"` : ''}><div class="pinta">${platoDe(nombreDia(d, q))}${humo}</div><div class="txt"><small>${ir ? `${h(d.hora)} · ${duracion(minutos(d, q))}` : `${dow(d.fecha)} ${F(d.fecha).getDate()} · ${yo ? 'cocinas tú' : 'cocina ' + h(q)} · ${duracion(minutos(d, q))}`}</small><h2>${h(titulo(d))}</h2>${ir ? `<p>${h(lista(L.map((t) => nomT(t).toLowerCase())).replace(/^./, (c) => c.toUpperCase()))}</p>` : ''}<div class="av">${barra(`${d.fecha}${q}`, n, L.length)}<span>${fin ? 'Todo listo' : `${n} de ${L.length}`}</span></div>${ir ? `<span class="b">${fin ? 'Ver' : n ? 'Seguir cocinando' : 'Empezar'}</span>` : ''}</div></${e}>`
 }
 // Cambiar una comida por otra equivalente (cambios.js arma todo)
 const motor = () => cambios.hacer(S, hoy(), escala)
@@ -533,7 +583,7 @@ function pinta() {
   if (!S) return
   if (ultimoHoy !== hoy()) { if (corre === ultimoHoy) corre = hoy(); ultimoHoy = hoy() }
   let v = location.hash.slice(1) || 'fotos'; if (v === 'compras' && soy('Mauricio')) v = 'menu'
-  const [k0, ...res] = v.split('-'), padre = { dia: 'menu', receta: 'cocina', recetario: 'fotos', guardado: 'fotos', ajustes: 'fotos' }, hay = hayVista, k = Object.hasOwn(V, k0) && (k0 === 'ajustes' || (hay(k0) && k0 !== 'receta') || (['recetario', 'guardado'].includes(k0) && cocina()) || (padre[k0] && !['recetario', 'guardado'].includes(k0) && hay(padre[k0]))) ? k0 : 'fotos', act = hay(k) ? k : padre[k] || k
+  const [k0, ...res] = v.split('-'), padre = { dia: 'menu', receta: 'cocina', freezer: 'cocina', recetario: 'fotos', guardado: 'fotos', ajustes: 'fotos' }, hay = hayVista, k = Object.hasOwn(V, k0) && (k0 === 'ajustes' || (hay(k0) && k0 !== 'receta') || (['recetario', 'guardado'].includes(k0) && cocina()) || (padre[k0] && !['recetario', 'guardado'].includes(k0) && hay(padre[k0]))) ? k0 : 'fotos', act = hay(k) ? k : padre[k] || k
   const cx = $('.chips')?.scrollLeft, foco = main.contains(document.activeElement) && document.activeElement.dataset, mismo = antes.split('-')[0] === 'cocina' && k === 'cocina'
   main.innerHTML = V[k](res.join('-')); tema(S.yo.nombre); main.className = ''
   const c = $('.chips'); if (c) { if (cx != null && antes === v) c.scrollLeft = cx; else { const s = $('[aria-pressed=true]', c); if (s) c.scrollLeft = s.offsetLeft - 20 } }
@@ -571,7 +621,7 @@ function logro(k, n) {
 }
 const esqueleto = () => { main.className = ''; main.innerHTML = '<div class="esq" style="height:58px;width:62%"></div><div class="esq" style="height:260px"></div><div class="esq" style="height:112px"></div><div class="esq" style="height:112px"></div><p class="oculto" role="status">Cargando</p>' }
 async function cargar(todo) {
-  if (todo || !S) { S = { ...(await datos.todo()), habitos: S?.habitos || [], rachas: S?.rachas || [] }; sinEnsalada(S.dias) }
+  if (todo || !S) { S = { ...(await datos.todo()), habitos: S?.habitos || [], rachas: S?.rachas || [] }; sinEnsalada(S.dias); conCantidad(S.recetas) }
   const [a, z] = rango(), i = a < domingo(hoy()) ? a : domingo(hoy()), f = z > hoy() ? z : hoy()
   const [H, r] = await Promise.all([datos.habitos(i, f), datos.rachas(hoy()).catch(() => [])]); S.habitos = H; S.rachas = r; habRango = a + z; pinta()
 }
@@ -592,14 +642,50 @@ async function achicar(file, lado = 700, q = 0.82) {
   const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(b, 0, 0, c.width, c.height)
   return new Promise((ok, no) => c.toBlob((x) => (x ? ok(x) : no(new Error('foto'))), 'image/jpeg', q))
 }
+const b0 = (k) => { const m = /^(\d{4}-\d\d-\d\d)\|c\|(.+)$/.exec(k); if (m) return R(D(m[1])?.receta)?.tandas.find((t) => t.id === m[2])?.b?.[0]; return k.startsWith('rec') ? recetasTodas().find((r) => 'rec' + r.id === k)?.b?.[0] : 0 }
+const ponPorc = (k, base, n) => { if (!(n > 0)) return false; n = Math.min(base * 10, n); n = base >= 100 ? Math.round(n) : Math.max(0.25, Math.round(n * 4) / 4); A.porc(`${n}~${base}~${k}`); return true }
 const poner = (id, cant) => { const [fv, tienda] = (viaje || `${hoy()}|super`).split('|'), fecha = $('[name=para]', dlg)?.value || fv; viaje = `${fecha}|${tienda}`; dlg.close(); const ult = S.compras.filter((c) => c.producto === id).pop(); return guardar(null, async () => { S.compras.push(await datos.agrega('compras', { producto: id, fecha, tienda, cantidad: cant ?? ult?.cantidad ?? '1' })); pinta() }, 'Agregado a la lista') }
 
 const A = {
   semana: (v) => { semana = v; pinta() }, plano: (v) => { plano = v; contar = true; pinta(); main.className = 'cambia' }, parte: (v) => { parte = v; pinta() },
   hecho: (k) => { const x = { clave: k, fecha: k.split('|')[0], por: S.yo.nombre }, on = !hecho(k); tocado = k; const p = guardar(() => (S.hechos = on ? [...S.hechos, x] : S.hechos.filter((y) => y.clave !== k)), () => datos.hecho(x, on)); if (on) celebra(k); return p },
   visto: (k, b) => { const on = !vistos.has(k); on ? vistos.add(k) : vistos.delete(k); b.setAttribute('aria-pressed', on); b.classList.toggle('pop', on) },
-  termine: (k) => { const on = !hecho(k), f = k.split('|')[0]; A.hecho(k); if (!on) return; const d = D(f), t = R(d.receta).tandas.find((x) => x.id === k.split('|')[2]), L = mias(d, t.q || d.cocina), s = L.find((x) => !hecho(`${f}|c|${x.id}`)); avisar(s ? `Listo. Sigue: ${s.n}` : 'Terminaste de cocinar'); setTimeout(() => { if (location.hash.startsWith(`#receta-${f}-${t.id}`)) location.hash = s ? `receta-${f}-${s.id}` : `cocina-${f}` }, quieto.matches ? 0 : 750) },
-  viaje: (v) => { viaje = v; pinta() }, tm: (v) => { tm = !!v; pinta() },
+  termine: (k) => { const on = !hecho(k), f = k.split('|')[0]; A.hecho(k); if (!on) return; const d = D(f), t = R(d.receta).tandas.find((x) => x.id === k.split('|')[2]), L = mias(d, t.q || d.cocina), s = L.find((x) => !hecho(`${f}|c|${x.id}`)); if (t.cg && S.congelados?.some((x) => x.id === t.cg)) setTimeout(() => A.verC(t.cg), quieto.matches ? 0 : 900); avisar(s ? `Listo. Sigue: ${s.n}` : 'Terminaste de cocinar'); setTimeout(() => { if (!t.cg && location.hash.startsWith(`#receta-${f}-${t.id}`)) location.hash = s ? `receta-${f}-${s.id}` : `cocina-${f}` }, quieto.matches ? 0 : 750) },
+  viaje: (v) => { viaje = v; pinta() },
+  inv: (v) => { inv = v; if (location.hash !== '#compras') { history.replaceState(null, '', '#compras'); antes = 'compras' } pinta(); main.className = 'cambia' },
+  sumar: (v) => { anota = ''; guardar(null, async () => { S.lista.push(await datos.agrega('lista', { nombre: v, cantidad: '' })); pinta() }, 'Agregado a la lista') },
+  compre: (v) => { const x = S.lista.find((y) => y.id == v), n = { comprado: x.comprado ? null : hoy() }; tocado = v; guardar(() => Object.assign(x, n), () => datos.cambia('lista', x.id, n)) },
+  editaL: (v) => { const x = S.lista.find((y) => y.id == v); abrir('Editar', `<form data-f="editaL" data-v="${v}" style="display:grid;gap:14px">${campo('nombre', 'Producto', x.nombre, 'maxlength="80" required autocomplete="off"')}${campo('cantidad', 'Cuánto', x.cantidad, 'maxlength="60" autocomplete="off" placeholder="Ej: 2 bolsas"')}<button class="b">Guardar</button><button type="button" class="b r" data-a="borraL" data-v="${v}">Borrar de la lista</button></form>`) },
+  borraL: (v) => { dlg.close(); guardar(() => (S.lista = S.lista.filter((x) => x.id != v)), () => datos.borra('lista', +v), 'Borrado') },
+  limpiaL: () => abrir('¿Borrar lo que ya compraste?', '<p>Se borra solo la parte de abajo. Lo que falta por comprar se queda.</p><div class="fila"><button class="b s" data-a="cerrar">No</button><button class="b" data-a="siLimpiaL">Borrar</button></div>'),
+  siLimpiaL: () => { const L = yaCompre().map((x) => x.id); dlg.close(); guardar(() => (S.lista = S.lista.filter((x) => !L.includes(x.id))), async () => { for (const id of L) await datos.borra('lista', id) }, 'Borrado') },
+  pide: (v) => { const [f, t] = v.split('|'), L = S.compras.filter((c) => c.fecha === f && c.tienda === t); abrir(`Lo que pide el menú`, `<p class="m">${t === 'feria' ? 'Feria' : 'Súper'} del ${corta(f)}. Toca lo que quieras sumar a tu lista.</p><div class="lista">${L.map((c) => { const p = P(c.producto), ya = enLista(p.nombre); return `<button class="item" data-a="sumaP" data-v="${c.id}" ${ya ? 'disabled' : ''}>${img(p)}<div><b>${h(p.nombre)}</b><small>${h(c.cantidad)}</small></div><span class="edit" style="display:grid;place-items:center">${ya ? 'En tu lista' : 'Agregar'}</span></button>` }).join('')}</div>`) },
+  sumaP: (v, b) => { const c = S.compras.find((x) => x.id == v), p = P(c.producto); b.disabled = true; $('.edit', b).textContent = 'En tu lista'; guardar(null, async () => { S.lista.push(await datos.agrega('lista', { nombre: p.nombre, cantidad: c.cantidad })); pinta() }) },
+  // Ingrediente apretado
+  ingrediente: (v) => { const [n, g, g0, f, ...K] = v.split('~'), k = K.join('~'), m = /^≈?(\d+(?:,\d+)?) (kg|g|ml)\b/.exec(g || ''), ya = enLista(n), nom = n.replace(/^./, (x) => x.toUpperCase()), pide = m && b0(k); if (!soy('Isi') && !pide) return
+    abrir(h(nom), `${soy('Isi') ? `<form data-f="ingL" class="card" style="display:grid;gap:12px"><h3>Agregar a la lista del súper</h3>${ya ? `<p class="m">Ya está en tu lista${ya.cantidad ? ` (${h(ya.cantidad)})` : ''}.</p>` : ''}<input type="hidden" name="nombre" value="${h(nom)}">${campo('cantidad', 'Cuánto', g || '', 'maxlength="60" autocomplete="off"')}<button class="b">${ya ? 'Cambiar la cantidad' : 'Agregar a la lista'}</button></form>` : ''}${pide ? `<form data-f="ingC" data-v="${h(`${g0}~${k}`)}" class="card" style="display:grid;gap:12px"><h3>Quiero usar otra cantidad</h3><p class="m">Escribe cuánto tienes y ajusto toda la receta.</p><div class="fila">${campo('cuanto', 'Cuánto tengo', m[1], 'required inputmode="decimal" autocomplete="off"')}<label>Medida<select name="medida">${(m[2] === 'ml' ? ['ml'] : ['g', 'kg']).map((u) => `<option ${u === m[2] ? 'selected' : ''}>${u}</option>`).join('')}</select></label></div><button class="b s">Ajustar la receta</button></form>` : ''}`) },
+  porcEsc: (v) => { const [base, u, n, ...K] = v.split('~'), g = /^(g|ml)$/.test(u); abrir('¿Cuánto quieres hacer?', `<form data-f="porcion" data-v="${h(`${base}~${K.join('~')}`)}" style="display:grid;gap:14px"><div class="fila">${campo('cuanto', 'Cantidad', `${+(+n).toFixed(2)}`.replace('.', ','), 'required inputmode="decimal" autocomplete="off"')}${u === 'g' ? '<label>Medida<select name="medida"><option>g</option><option>kg</option></select></label>' : `<label>Medida<input value="${h(g ? u : palabra(u, 2))}" disabled></label>`}</div><button class="b">Listo</button></form>`); $('[name=cuanto]', dlg).select() },
+  // Freezer
+  congela: (v) => abreC('¿Qué congelaste?', { nombre: v, tipo: freezer.busca(v)?.k }),
+  verC: (v) => { const x = S.congelados.find((y) => y.id == v); if (!x) return; const g = freezer.guia(x.tipo), p = /^(g|ml)$/.test(x.unidad) ? 100 : x.unidad === 'kg' ? 0.5 : 1; abrir(h(x.nombre), `<div class="tope"><small>${g ? quedanC(x) < 0 ? 'Era para comerlo antes del' : 'Cómelo antes del' : 'Congelado el'}</small><strong>${fechaC(g ? venceC(x) : x.fecha)}</strong><small>${h(cantC(x))}${g ? `, congelado el ${fechaC(x.fecha)}` : ''}</small></div>${g && quedanC(x) < 0 ? '<p class="m">Si nunca se descongeló, no hace mal: pierde sabor y textura. Míralo y huélelo antes de cocinarlo.</p>' : ''}${x.nota ? `<p>${h(x.nota)}</p>` : ''}<form data-f="sacaC" data-v="${v}" class="card sacac"><h3>¿Cuánto sacaste?</h3><div class="mm"><button type="button" data-a="menosC" data-v="-${p}" aria-label="Menos">−</button><input name="cuanto" value="${Math.min(p, +x.cantidad)}" data-max="${+x.cantidad}" inputmode="decimal" aria-label="Cuánto sacaste"><button type="button" data-a="menosC" data-v="${p}" aria-label="Más">+</button></div><button class="b">Descontar</button><button type="button" class="edit" data-a="acaboC" data-v="${v}">Se acabó</button></form>${g ? pasosC(g, 'desc') + pasosC(g, 'como') : ''}<button class="b s" data-a="editaC" data-v="${v}">Editar</button>`) },
+  menosC: (v, b) => { const i = $('[name=cuanto]', b.closest('form')); i.value = `${Math.max(Math.abs(v), Math.min(+i.dataset.max, numero(i.value) + +v)) || Math.abs(v)}`.replace('.', ',') },
+  acaboC: (v) => { dlg.close(); guardar(() => (S.congelados = S.congelados.filter((x) => x.id != v)), () => datos.borra('congelados', +v), 'Sacado del inventario') },
+  editaC: (v) => abreC('Editar', S.congelados.find((x) => x.id == v)),
+  guiaC: () => abrir('Cómo se congela cada cosa', `<div class="lista guia">${CONGELAR.map((g) => `<details><summary><span class="img">${ART.prod(g.arte)}</span><span><b>${h(g.n)}</b><small>Hasta ${plural(g.meses, 'mes', 'meses')} · ${h(g.en)}</small></span></summary>${pasosC(g)}</details>`).join('')}</div><p class="m">Tiempos para que siga rico, en un freezer a -18 °C. Vienen de las tablas de seguridad de alimentos de Estados Unidos y de sus universidades; los de ñoquis y palta, de guías de cocina.</p>`),
+  // Otra comida
+  otra: (f) => { const c = motor().cena(f), Z = enFreezer(); if (!c) return; buscaO = ''; const M = f > hoy() && !c.libre && motor().bloque(f, 'C') ? motor().opciones(f, 'C') : null; opc = M?.L || []
+    abrir(`${dow(f)} ${F(f).getDate()}, cena`, `<p>${c.libre ? 'No toca nada este día.' : `Toca <b>${h(c.tocaba)}</b>.`} ¿Qué quieres comer?</p>
+      <section><h3>Del freezer</h3>${Z.length ? `<div class="lista">${Z.map((x) => `<button class="item" data-a="otraDe" data-v="z|${x.id}"><span class="img">${ART.prod(freezer.guia(x.tipo)?.arte || dibDe(x.nombre))}</span><div><b>${h(x.nombre)}</b><small>${h(cantC(x))}</small></div></button>`).join('')}</div>` : '<p class="m">No hay nada anotado.</p>'}</section>
+      ${opc.length ? `<section><h3>Otra del menú</h3><div class="lista">${opc.slice(0, 4).map((x, i) => `<button class="item opc" data-a="verCambio" data-v="${i}"><span class="mini">${platoDe(x.nombre)}</span><div><b>${h(x.nombre)}</b><small>${x.fuente < hoy() ? 'La comieron' : 'Sale en el menú'} el ${corta(x.fuente)}</small></div></button>`).join('')}</div></section>` : ''}
+      <section><h3>Una receta</h3><input type="search" name="buscaO" placeholder="Buscar receta o ingrediente" aria-label="Buscar receta o ingrediente" autocomplete="off"><div class="lista" id="resO">${recetasO()}</div></section>`); otraC = { f } },
+  otraDe: (v) => { const i = v.indexOf('|'), t = v.slice(0, i), id = v.slice(i + 1), f = otraC.f, c = motor().cena(f); let nuevo
+    if (t === 'z') { const x = S.congelados.find((y) => y.id == id), g = freezer.guia(x.tipo); nuevo = { nombre: x.nombre, quien: S.yo.nombre, saca: g?.saca, tanda: { n: x.nombre, m: g?.min || 20, c: cantC(x), b: null, i: [`${x.nombre}|=${cantC(x)}|en el freezer`], pasos: (g?.desc || ['Descongélalo en el refri y caliéntalo hasta que humee.']).map((y) => ({ x: y })), arte: g?.arte || dibDe(x.nombre), cg: x.id } } }
+    else { const r = recetasTodas().find((y) => y.id === id); nuevo = { nombre: r.nombre, quien: S.yo.nombre, tanda: { n: r.nombre, m: r.min || 30, c: r.cuanto || '', b: r.b || null, i: r.persona ? r.i.map((y) => y.replace(/\|/g, '/')) : r.i, pasos: r.pasos, ...(r.ptm ? { ptm: r.ptm } : {}), ...(r.v ? { v: r.v } : {}), arte: r.arte } } }
+    otraC = { f, nuevo }; const viejo = c.tocaba.toLowerCase(), carneFuera = f === hoy() || c.sacada
+    abrir(h(nuevo.nombre), `<form data-f="otra" style="display:grid;gap:16px"><p>Para la cena ${f === hoy() ? 'de hoy' : `del ${dow(f).toLowerCase()} ${F(f).getDate()}`}.</p>${c.otras.length ? `<fieldset class="ops"><legend>${ini(lista(c.otras.map((x) => (x.u[1] === 'A' ? 'el ' : 'la ') + x.t.toLowerCase())))} también ${c.otras.length > 1 ? 'salían' : 'salía'} de ${h(viejo)}</legend>${c.otras.map((x) => `<label class="sino"><input type="checkbox" name="con" value="${x.u}"><span>Que ${x.t.toLowerCase().replace(/^almuerzo/, 'el almuerzo').replace(/^cena/, 'la cena')} también sea ${h(nuevo.nombre.toLowerCase())}</span></label>`).join('')}<small>Si no marcas nada, igual hay que cocinar ${h(viejo)} para ${c.otras.length > 1 ? 'esas comidas' : 'esa comida'}.</small></fieldset>` : ''}
+      ${c.libre ? '' : `<fieldset class="ops"><legend>¿Qué hacemos con ${h(viejo)}?</legend>${c.libres.map((x, j) => `<label class="sino"><input type="radio" name="destino" value="${x}" ${j ? '' : 'checked'}><span>Pasarla al ${dow(x).toLowerCase()} ${F(x).getDate()}, que está libre</span></label>`).join('')}<label class="sino"><input type="radio" name="destino" value="" ${c.libres.length ? '' : 'checked'}><span>Saltarla${c.futuro ? `. Ojo: 2 potes iban al freezer para el almuerzo del ${dow(c.futuro.fecha).toLowerCase()} ${F(c.futuro.fecha).getDate()}, que queda libre` : ''}</span></label></fieldset>${carneFuera ? '<p class="ojo2"><b>Si la carne ya está descongelada o cruda en el refri:</b> dura 1 a 2 días. Cocínala, o vuelve a congelarla si se descongeló dentro del refri.</p>' : ''}`}<button class="b">${c.libre ? 'Ponerla este día' : 'Cambiar la cena'}</button></form>`) },
+  vuelve: (f) => { const c = motor().volver(f); if (!c) return avisar('Esta comida ya no se puede devolver'); guardar(() => cambios.aplicar(S, c), async () => { await datos.cambio(c); await cargar(true) }, 'Volvió lo que tocaba') },
+  tm: (v) => { tm = !!v; pinta() },
   quien: async (v) => { if (datos.demo && v) { datos.persona(v); location.hash = 'fotos'; verDe = ''; await inicio() } else entrar(v) },
   cerrar: () => dlg.close(), salir: async () => { await datos.salir().catch(() => {}); S = null; antes = ''; try { localStorage.removeItem('quien') } catch {} entrar() },
   modo: (v) => { modo = v; corre = hoy(); cargar() }, corre: (v) => { const d = F(corre); if (modo === 'semana') corre = mas(corre, 7 * v); else corre = iso(new Date(d.getFullYear(), d.getMonth() + +v, 1)); if (corre > hoy()) corre = hoy(); cargar().catch(() => avisar('Sin conexión')) },
@@ -607,13 +693,13 @@ const A = {
   comprar: (v) => { const c = S.compras.find((x) => x.id == v), n = c.comprado ? { comprado: null, por: null } : { comprado: hoy(), por: S.yo.nombre }; tocado = v; guardar(() => Object.assign(c, n), () => datos.cambia('compras', c.id, n)) },
   cambiar: (v) => {
     const [f, m] = v.split('|'), o = motor().opciones(f, m); opc = o?.L || []
-    abrir('Cambiar por otra comida', !o || o.tarde ? '<p>Esta comida ya no se puede cambiar.</p>' : `<p>Se cambia <b>${h(o.viejo)}</b>: ${h(o.cubre)}.</p>${opc.length ? `<div class="lista">${opc.map((c, i) => `<button class="item opc" data-a="verCambio" data-v="${i}"><span class="mini">${platoDe(c.nombre)}</span><div><b>${h(c.nombre)}</b><small>${c.fuente < hoy() ? 'La comieron' : 'Sale en el menú'} el ${corta(c.fuente)}</small><small>${c.compra.some((x) => /pechuga|carne|posta|lomo|salm|reineta|camar/i.test(x)) ? 'Hay que comprar la carne o el pescado' : 'Casi no cambia las compras'}</small></div></button>`).join('')}</div><p class="m">No aparecen las que se repiten pronto.</p>` : '<div class="card"><b>No hay otra que sirva</b><small>Las parecidas se repiten muy pronto en el menú.</small></div>'}`)
+    abrir('Cambiar por otra comida', !o || o.tarde ? '<p>Esta comida ya no se puede cambiar.</p>' : `<p>Se cambia <b>${h(o.viejo)}</b>: ${h(o.cubre)}.</p>${opc.length ? `<div class="lista">${opc.map((c, i) => `<button class="item opc" data-a="verCambio" data-v="${i}"><span class="mini">${platoDe(c.nombre)}</span><div><b>${h(c.nombre)}</b><small>${c.fuente < hoy() ? 'La comieron' : 'Sale en el menú'} el ${corta(c.fuente)}</small><small>${c.compra.some((x) => /pechuga|carne|posta|lomo|salm|reineta|camar/i.test(x)) ? 'Hay que comprar la carne o el pescado' : 'Usa casi lo mismo'}</small></div></button>`).join('')}</div><p class="m">No aparecen las que se repiten pronto.</p>` : '<div class="card"><b>No hay otra que sirva</b><small>Las parecidas se repiten muy pronto en el menú.</small></div>'}`)
   },
   verCambio: (i) => {
     const c = opc[i], ul = (L) => `<ul class="tips">${L.map((x) => `<li>${h(x)}</li>`).join('')}</ul>`
-    abrir(h(c.nombre), `<p>En vez de ${h(c.antes.replace(/^./, (x) => x.toLowerCase()))}.</p>${c.compra.length ? `<div class="card"><b>Se agrega a las compras</b>${ul(c.compra)}</div>` : ''}${c.queda.length ? `<div class="card"><b>Ya está comprado y queda en el freezer</b>${ul(c.queda)}</div>` : ''}<p class="m">Se cambian solos el menú de todos, la cocina, lo que hay que sacar del freezer y las compras.</p><div class="fila"><button class="b s" data-a="cerrar">No</button><button class="b" data-a="siCambio" data-v="${i}">Cambiar</button></div>`)
+    abrir(h(c.nombre), `<p>En vez de ${h(c.antes.replace(/^./, (x) => x.toLowerCase()))}.</p>${c.compra.length ? `<div class="card"><b>Para hacerla hay que tener</b>${ul(c.compra)}${soy('Isi') ? '<label class="sino"><input type="checkbox" name="aLista"><span>Agregar esto a mi lista del súper</span></label>' : ''}</div>` : ''}${c.queda.length ? `<div class="card"><b>Ya está comprado y queda en el freezer</b>${ul(c.queda)}</div>` : ''}<p class="m">Se cambian solos el menú de todos, la cocina, lo que hay que sacar del freezer.</p><div class="fila"><button class="b s" data-a="cerrar">No</button><button class="b" data-a="siCambio" data-v="${i}">Cambiar</button></div>`)
   },
-  siCambio: (i) => { const c = opc[i]; dlg.close(); fiesta(innerWidth / 2, innerHeight * 0.4, 26); guardar(() => cambios.aplicar(S, c), async () => { await datos.cambio(c); await cargar(true) }, 'Comida cambiada') },
+  siCambio: (i) => { const c = opc[i], L = $('[name=aLista]', dlg)?.checked ? c.compra.map((x) => x.split(': ')).filter((x) => !enLista(x[0])) : []; dlg.close(); fiesta(innerWidth / 2, innerHeight * 0.4, 26); guardar(() => cambios.aplicar(S, c), async () => { await datos.cambio(c); for (const x of L) await datos.agrega('lista', { nombre: x[0], cantidad: x[1] || '' }); await cargar(true) }, 'Comida cambiada') },
   verDe: (v) => { verDe = verDe === v ? '' : v; pinta() }, irDia: (v) => { diaMenu = v; if (location.hash.startsWith('#dia-')) { history.replaceState(null, '', '#menu'); antes = 'menu' } contar = true; pinta(); main.className = 'cambia' },
   gusta: (v) => { const id = +v, on = !meGusta(id), x = { comida: id, persona: S.yo.id }; tocado = v; if (on) corazones(id); guardar(() => (S.me_gusta = on ? [...(S.me_gusta || []), x] : S.me_gusta.filter((y) => !(y.comida === id && y.persona === x.persona))), () => datos.gusta(id, on)) },
   guarda: (v) => { const id = +v, on = !guarde(id); tocado = v; guardar(() => (S.guardados = on ? [{ comida: id }, ...(S.guardados || [])] : S.guardados.filter((y) => y.comida !== id)), () => datos.guarda(id, on), on ? 'Guardada. Solo tú la ves' : 'Quitada de guardado') },
@@ -662,6 +748,14 @@ const A = {
 // Papelitos cuando se completa todo lo del día
 function celebra(k) { const [f, t, id] = k.split('|'), d = D(f); if (!d) return; if (t === 'c') { const x = R(d.receta).tandas.find((y) => y.id === id), q = x.q || d.cocina; if (d.cocina && listas(d, q) < mias(d, q).length) return } else if (tareas(f).some((x) => x.q === S.yo.nombre && (x.coc ? !x.fin : !hecho(x.k)))) return; fiesta(innerWidth / 2, innerHeight * 0.4, 30) }
 const FORM = {
+  anota: async (f) => { const n = f.anota.value.trim(); if (!n) throw new Error('vacío'); const ya = enLista(n); if (ya) { anota = ''; return 'Ya estaba en tu lista' } anota = ''; const x = await datos.agrega('lista', { nombre: n.replace(/^./, (c) => c.toUpperCase()), cantidad: '' }); if (!S.lista.some((y) => y.id === x.id)) S.lista.push(x); return 'Agregado a la lista' },
+  editaL: async (f, v) => { const n = { nombre: f.nombre.value.trim(), cantidad: f.cantidad.value.trim() }; if (!n.nombre) throw new Error('vacío'); await datos.cambia('lista', +v, n); Object.assign(S.lista.find((x) => x.id == v), n) },
+  ingL: async (f) => { const n = f.nombre.value, c = f.cantidad.value.trim(), ya = enLista(n); if (ya) { await datos.cambia('lista', ya.id, { cantidad: c }); ya.cantidad = c } else { const x = await datos.agrega('lista', { nombre: n.slice(0, 80), cantidad: c }); if (!S.lista.some((y) => y.id === x.id)) S.lista.push(x) } return ya ? 'Cantidad cambiada' : `${n} quedó en tu lista` },
+  ingC: async (f, v) => { const [g0, ...K] = v.split('~'), m = /^≈?(\d+(?:,\d+)?) (kg|g|ml)\b/.exec(g0), k = K.join('~'), base = b0(k), x = numero(f.cuanto.value) * (f.medida.value === 'kg' ? 1000 : 1), de = m[1].replace(',', '.') * (m[2] === 'kg' ? 1000 : 1); if (!(x > 0)) throw new Error('número'); const e = base * x / de; porc[k] = Math.min(base * 10, e); try { localStorage.porciones = JSON.stringify(Object.fromEntries(Object.entries(porc).slice(-60))) } catch {} return 'Ajusté toda la receta' },
+  porcion: async (f, v) => { const [base, ...K] = v.split('~'); if (!ponPorc(K.join('~'), +base, numero(f.cuanto.value) * (f.medida?.value === 'kg' ? 1000 : 1))) throw new Error('número'); return 'Cambié las cantidades' },
+  congela: async (f, v) => { const n = { nombre: f.nombre.value.trim().replace(/^./, (c) => c.toUpperCase()), tipo: f.tipo.value, cantidad: numero(f.cantidad.value), unidad: f.unidad.value, fecha: f.fecha.value, nota: f.nota.value.trim() }; if (!n.nombre) throw new Error('vacío'); if (!(n.cantidad > 0)) throw new Error('número'); if (v) { await datos.cambia('congelados', +v, n); Object.assign(S.congelados.find((x) => x.id == v), n) } else { const x = await datos.agrega('congelados', n); if (!S.congelados.some((y) => y.id === x.id)) S.congelados.push(x) } return 'Anotado en el freezer' },
+  sacaC: async (f, v) => { const x = S.congelados.find((y) => y.id == v), n = numero(f.cuanto.value); if (!(n > 0)) throw new Error('número'); const q = Math.round((x.cantidad - n) * 100) / 100; if (q <= 0) { await datos.borra('congelados', +v); S.congelados = S.congelados.filter((y) => y.id != v); return 'Se acabó. Lo saqué del inventario' } await datos.cambia('congelados', +v, { cantidad: q }); x.cantidad = q; return `${q > 1 ? "Quedan" : "Queda"} ${cantC(x)}` },
+  otra: async (f) => { const con = [...f.querySelectorAll('[name=con]:checked')].map((x) => x.value), c = motor().otra(otraC.f, otraC.nuevo, con, f.querySelector('[name=destino]:checked')?.value || ''); if (!c) throw new Error('tarde'); await datos.cambio(c); await cargar(true); fiesta(innerWidth / 2, innerHeight * 0.4, 26); return 'Cena cambiada' },
   receta: async (f, v) => {
     const n = { nombre: f.nombre.value.trim(), porciones: +f.porciones.value || null, minutos: +f.minutos.value || null, ingredientes: f.ingredientes.value.trim(), pasos: f.pasos.value.trim() }, a = f.foto.files[0], b = a && (await achicar(a, 1080, 0.76)), r = v && S.recetario.find((x) => x.id == v)
     if (!n.nombre) throw new Error('vacío')
@@ -684,14 +778,25 @@ document.addEventListener('input', (e) => { if (e.target.name === 'q') buscar(e.
 document.addEventListener('input', (e) => {
   const f = e.target.closest?.('[data-f=receta]')
   if (f && !f.dataset.v) try { localStorage.borrador = JSON.stringify(Object.fromEntries(['nombre', 'porciones', 'minutos', 'ingredientes', 'pasos'].map((k) => [k, f[k].value]))) } catch {}
+  if (e.target.name === 'buscaO') { buscaO = e.target.value; $('#resO').innerHTML = recetasO() }
+  if (e.target.dataset?.b === 'anota') { anota = e.target.value; $('#sug').innerHTML = sugerencias() }
+  mueveC(e)
   if (e.target.name === 'buscaR') { buscaR = e.target.value; $('#recs').innerHTML = tarjetas() }
 })
 document.addEventListener('change', (e) => { const a = e.target.name === 'foto' && $('#previa') && e.target.files[0]; if (a) { const u = URL.createObjectURL(a), i = new Image(); i.alt = 'Tu foto'; i.onload = () => URL.revokeObjectURL(u); i.src = u; $('#previa').replaceChildren(i) } })
 document.addEventListener('submit', async (e) => {
   e.preventDefault(); const f = e.target, b = $('.b', f); b.disabled = true
   if (f.dataset.f === 'entrar') { try { await datos.entrar(f.usuario.value, f.clave.value); try { localStorage.quien = f.usuario.value } catch {} history.replaceState(null, '', '#fotos'); antes = ''; await inicio() } catch (x) { console.error(x); $('.err').textContent = x.message === 'casa' ? 'Esta persona no está en la lista de la casa.' : /fetch|network/i.test(x.message) ? 'Sin conexión. Prueba de nuevo.' : /rate|429/i.test(x.message + x.status) ? 'Muchos intentos. Espera unos minutos.' : 'Esa no es tu clave. Prueba de nuevo.' } b.disabled = false; return }
-  try { await FORM[f.dataset.f](f, f.dataset.v); dlg.close(); pinta(); avisar('Guardado') } catch (x) { console.error(x); b.disabled = false; $('.err', f)?.remove(); b.insertAdjacentHTML('beforebegin', `<p class="err">${porque(x)}</p>`) }
+  try { const ok_ = await FORM[f.dataset.f](f, f.dataset.v); dlg.close(); pinta(); avisar(typeof ok_ === 'string' ? ok_ : 'Guardado') } catch (x) { console.error(x); b.disabled = false; $('.err', f)?.remove(); b.insertAdjacentHTML('beforebegin', `<p class="err">${porque(x)}</p>`) }
 })
+// Mantener apretado un ingrediente
+let apr = 0, aprXY = null, aprFue = 0
+const sueltaIng = () => { clearTimeout(apr); apr = 0; $('.toca.apr')?.classList.remove('apr') }
+document.addEventListener('pointerdown', (e) => { const b = e.target.closest?.('[data-ing]'); sueltaIng(); if (!b || e.button) return; aprXY = [e.clientX, e.clientY]; b.classList.add('apr'); apr = setTimeout(() => { sueltaIng(); aprFue = Date.now(); A.ingrediente(b.dataset.ing) }, 480) })
+document.addEventListener('pointermove', (e) => { if (apr && Math.hypot(e.clientX - aprXY[0], e.clientY - aprXY[1]) > 10) sueltaIng() })
+for (const x of ['pointerup', 'pointercancel', 'scroll']) document.addEventListener(x, sueltaIng, { capture: true, passive: true })
+document.addEventListener('contextmenu', (e) => { const b = e.target.closest?.('[data-ing]'); if (!b) return; e.preventDefault(); if (!dlg.open) { sueltaIng(); aprFue = Date.now(); A.ingrediente(b.dataset.ing) } })
+document.addEventListener('click', (e) => { if (aprFue && Date.now() - aprFue < 700 && (e.target.closest?.('[data-ing]') || e.target === dlg)) { e.preventDefault(); e.stopPropagation() } }, true)
 addEventListener('hashchange', pinta)
 let espera; const refresca = () => { clearTimeout(espera); espera = setTimeout(() => S && cargar(true).catch(() => {}), 400) }
 document.addEventListener('visibilitychange', () => { if (document.hidden || !S) return; if (!tocaSabias) miraSabias(); refresca() })

@@ -129,6 +129,57 @@ const cambios = (() => {
       return { compras: O, compra, queda }
     }
 
+    // Otra cena para un día: algo del freezer o una receta cualquiera. Lo que tocaba se puede pasar a un día libre.
+    const NAC = /^(arroz|papas|esparragos)$/, QUE = { A: 'almuerzo', C: 'cena' }
+    const esLibre = (d) => d.cena === 'Sobras o libre'
+    const comen = (f, m) => { const d = D(f), n = F(f).getDay(); return !d ? 2 : m === 'C' || n === 0 || n === 6 || d.feriado ? d.personas : d.personas === 3 ? 2 : 1 }
+    const quienes = (f, m) => { const n = comen(f, m); return n === 3 ? 'Los 3' : n === 2 ? (D(f).personas === 3 ? 'Mauricio y Balti' : 'Isi y Mauricio') : 'Mauricio' }
+    const cambiada = (f) => R(D(f)?.receta)?.tandas.find((t) => t.id === 'otra')
+    function cena(f) { // qué tocaba y qué otras comidas salían de ahí
+      const d = D(f); if (!d || f < hoy) return null
+      if (esLibre(d) || !R(d.receta)) return { libre: true, tocaba: '', otras: [], principal: [] }
+      const T = R(d.receta).tandas, principal = T.filter((t) => !NAC.test(t.id) && (!t.u || usos(t).includes('0C')))
+      const otras = [...new Set(principal.flatMap(usos))].filter((u) => u !== '0C').map((u) => ({ u, f: mas(f, +u[0]), t: `${may(QUE[u[1]])} del ${cuando(mas(f, +u[0]))}` }))
+      const al = principal.some((t) => t.al), futuro = al ? S.dias.find((x) => dif(f, x.fecha) > 1 && dif(f, x.fecha) < 22 && x.almuerzo === d.cena && (x.baja_alm || []).length) : null
+      return { tocaba: d.cena, otras, principal, futuro, sacada: (d.baja || []).length > 0, libres: S.dias.filter((x) => x.fecha > f && dif(f, x.fecha) < 15 && esLibre(x)).slice(0, 2).map((x) => x.fecha) }
+    }
+    function otra(f, nuevo, con = [], destino = '') { // nuevo: { nombre, tanda, saca }, con: otras comidas que también cambian ('1A'), destino: día libre o ''
+      const c = cena(f), d = D(f), dias = {}, recetas = [], pon = (x, y) => (dias[x] = { ...(dias[x] || {}), ...y }); if (!c || cambiada(f)) return null
+      const rv = c.libre ? null : R(d.receta), quita = ['0C', ...con], gen = (L) => L.reduce((s, u) => s + comen(mas(f, +u[0]), u[1]), 0)
+      const paraTx = (L) => L.map((u) => (u[0] === '0' ? `${may(QUE[u[1]])} de hoy` : `${QUE[u[1]]} del ${DL[F(mas(f, +u[0])).getDay()]}`)).join(', ').replace(/, ([^,]*)$/, ' y $1').replace(/^./, (x) => x.toUpperCase())
+      const lim = (L) => { const u = L[0]; return u[1] === 'C' ? [+u[0], 'C'] : +u[0] ? [+u[0] - 1, 'N'] : [0, 'A'] }
+      // Lo que igual hay que cocinar ese día, sin la parte que se cambió
+      const resto = (rv?.tandas || []).flatMap((t) => {
+        if (!t.u) return t.q === 'Cada uno' || t.id === 'potes' ? [copia(t)] : []
+        const L = usos(t), Q = L.filter((u) => !quita.includes(u)); if (Q.length === L.length) return [copia(t)]
+        if (!Q.length) return []
+        const al = t.al && !c.principal.includes(t) && !destino ? 1 : t.al && c.principal.includes(t) ? 1 : 0, g = (gen(Q) + (al ? 2 : 0)) / (gen(L) + (t.al ? 2 : 0)), x = escala(t, g)
+        x.u = Q.map((u) => [+u[0], u[1]]); if (!al) delete x.al; x.lim = lim(Q); x.para = paraTx(Q) + (al ? ' y 2 al freezer' : ''); return [x]
+      })
+      const queda = resto.some((t) => c.principal.some((p) => p.id === t.id))
+      const n = gen(quita), t = nuevo.tanda, N = t.b && /^porci/.test(t.b[1]) ? escala(t, n / t.b[0]) : copia(t), quien = c.principal[0]?.q && c.principal[0].q !== 'Cada uno' ? c.principal[0].q : null
+      Object.assign(N, { id: 'otra', q: null, u: quita.map((u) => [+u[0], u[1]]), lim: [0, 'C'], para: paraTx(quita) }); if (N.b && /^porci/.test(N.b[1])) N.c = `${N.b[0]} ${N.b[0] > 1 ? 'porciones' : 'porción'}`
+      const varios = / y /.test(d.cocina || ''); if (varios) N.q = quien || 'Isi'
+      const id = resto.length ? idNuevo(d.receta, f) : idNuevo('otra', f), dn = con.map((u) => may(DL[F(mas(f, +u[0])).getDay()]))
+      const rep = [{ a: 'hoy', p: varios ? N.q : '', q: quienes(f, 'C'), t: 'Cena de hoy', x: `${nuevo.nombre}. ${comen(f, 'C')} platos.` }, ...con.map((u) => { const g = mas(f, +u[0]), k = comen(g, u[1]); return { a: 'refri', p: varios ? N.q : '', q: quienes(g, u[1]), t: `${may(DL[F(g).getDay()])}, ${QUE[u[1]]}`, x: `Guarda ${k} ${k > 1 ? 'porciones' : 'porción'} de ${nuevo.nombre.toLowerCase()}.` } }), ...(rv && resto.length ? rv.reparto.filter((x) => x.t !== 'Cena de hoy' && !dn.some((y) => x.t.startsWith(y + ',')) && !(x.a === 'freezer' && c.principal.some((p) => p.al) && !queda)) : [])]
+      recetas.push({ id, nombre: nuevo.nombre, min: resto.length ? Math.max(rv.min, N.m) : N.m, min_q: resto.length ? copia(rv.min_q || {}) : {}, reparto: rep, tandas: [N, ...resto] })
+      const cocina = d.cocina || nuevo.quien || 'Isi'
+      const bajas = queda ? [] : (d.baja || []).filter((b) => !resto.some((x) => !NAC.test(x.id) && x.n.toLowerCase().split(/\W+/).some((w) => w.length > 4 && b.x.toLowerCase().includes(w))))
+      pon(f, { cena: nuevo.nombre, cena_corto: nuevo.nombre, cena_alt: '', cena_kcal: null, cena_prot: null, receta: id, cocina, hora: d.hora || '18:30', minutos: resto.length ? Math.max(d.minutos || 0, N.m) : N.m, baja: [...(d.baja || []).filter((b) => !bajas.includes(b)), ...(nuevo.saca && f > hoy ? [{ n: 1, x: nuevo.nombre.toLowerCase() }] : [])] })
+      const pote = (g, tx) => { const v = mas(g, -1), dv = D(v); if (!dv || v < hoy) return; const T = copia(dias[v]?.tareas || dv.tareas || []), i = T.findIndex((x) => x.q === 'Balti' && /vianda/.test(x.x)); if (i < 0) return; if (tx) T[i].s = (T[i].s || '').replace(/pote de [^,]+/, `pote de ${tx.toLowerCase()}`); else T.splice(i, 1); pon(v, { tareas: T }) }
+      for (const u of con) { const g = mas(f, +u[0]); if (u[1] === 'A') { pon(g, { almuerzo: nuevo.nombre, alm_corto: nuevo.nombre, alm_kcal: null, alm_prot: null, alm_balti: null }); pote(g, nuevo.nombre) } else pon(g, { cena: nuevo.nombre, cena_corto: nuevo.nombre, cena_alt: '', cena_kcal: null, cena_prot: null }) }
+      let aviso = ''
+      if (destino && !c.libre) {
+        const g = destino, L = rv.tandas.filter((t) => !t.u || usos(t).includes('0C')).map((t) => { if (!t.u) return copia(t); const al = t.al && !queda, x = escala(t, (comen(g, 'C') + (al ? 2 : 0)) / (gen(usos(t)) + (t.al ? 2 : 0))); Object.assign(x, { q: null, u: [[0, 'C']], lim: [0, 'C'], para: 'Cena de hoy' + (al ? ' y 2 al freezer' : '') }); if (al) x.al = 1; else delete x.al; return x })
+        const cruda = c.principal.some((t) => /hamburguesa/i.test(t.n)), idg = idNuevo(d.receta, g), sola = L.every((t) => !t.u)
+        recetas.push({ id: idg, nombre: rv.nombre, min: rv.min, min_q: {}, reparto: [{ a: 'hoy', p: '', q: quienes(g, 'C'), t: 'Cena de hoy', x: `${d.cena}. ${comen(g, 'C')} platos.` }, ...(queda ? [] : rv.reparto.filter((x) => x.a === 'freezer'))], tandas: L })
+        pon(g, { ...saca(d, CENA), cena_alt: '', receta: idg, cocina: sola ? null : quien || (varios ? 'Isi' : d.cocina) || 'Isi', hora: sola ? null : '18:30', minutos: rv.min, baja: bajas.length ? copia(bajas) : cruda ? [{ n: 1, x: 'hamburguesas de pavo' }] : [] })
+      } else if (c.futuro && !queda) { const g = c.futuro.fecha; pon(g, { almuerzo: 'Sobras o libre', alm_corto: 'Libre', alm_kcal: null, alm_prot: null, baja_alm: [] }); pote(g, '') }
+      // Para poder volver atrás
+      N.volver = Object.entries(dias).map(([x, y]) => ({ fecha: x, ...saca(D(x), Object.keys(y)) }))
+      return { nombre: nuevo.nombre, antes: c.tocaba, d0: f, dias: Object.entries(dias).map(([fecha, x]) => ({ fecha, ...x })), recetas, compras: { cambia: [], borra: [], agrega: [] }, compra: [], queda: [], aviso }
+    }
+    const volver = (f) => { const t = cambiada(f); return t?.volver && { dias: copia(t.volver).filter((x) => x.fecha >= hoy), recetas: [], compras: { cambia: [], borra: [], agrega: [] } } }
     // Las que sirven: mismo tipo de comida, 3 personas, y ni el plato ni la carne vienen pronto
     function opciones(f, m) {
       const b = bloque(f, m); if (!b) return null
@@ -138,7 +189,7 @@ const cambios = (() => {
       const cerca = (a, z) => { const o = []; for (let n = a; n <= z; n++) { const d = D(mas(b.d0, n)); if (d) for (const [k, x] of [['A', d.almuerzo], ['C', d.cena]]) if (x && !suyo(d.fecha, k)) o.push(x) } return o }
       const carnes = new Set(cerca(ini - 1, largo + 4).map(carne)), platos = new Set(cerca(ini - 6, largo + 7))
       for (const d of [...S.dias].sort((x, y) => Math.abs(dif(b.d0, x.fecha)) - Math.abs(dif(b.d0, y.fecha)))) {
-        if (d.fecha === b.d0 || F(d.fecha).getDay() !== F(b.d0).getDay() || libre(d)) continue
+        if (d.fecha === b.d0 || F(d.fecha).getDay() !== F(b.d0).getDay() || libre(d) || [d.fecha, mas(d.fecha, 1), mas(d.fecha, 2)].some(cambiada) || esLibre(d)) continue
         const x = bloque(b.tipo === 'vie' ? mas(d.fecha, 1) : b.tipo === 'salsa' ? mas(d.fecha, 3) : d.fecha, b.tipo === 'dom' || b.tipo === 'salsa' ? 'A' : 'C'); if (!x || x.tipo !== b.tipo) continue
         const n = plato(b.tipo, d.fecha), c = carne(n); if (n === viejo || L.has(n) || platos.has(n)) continue
         if (b.tipo !== 'crema' && c && c !== carne(viejo) && carnes.has(c)) continue
@@ -147,7 +198,7 @@ const cambios = (() => {
       const cubre = { dom: `los almuerzos del domingo y lunes, la cena del lunes y el pote de Balti del martes`, crema: `la cena del ${cuando(b.d0)}`, salsa: 'los almuerzos del martes y miércoles', mar: `la cena del ${cuando(b.d0)}`, mie: `la cena del miércoles y el almuerzo del jueves`, jue: `la cena del ${cuando(b.d0)}`, vie: `la cena del ${cuando(mas(b.d0, 1))}` }[b.tipo]
       return { viejo, cubre, L: [...L.values()] }
     }
-    return { opciones, bloque }
+    return { opciones, bloque, cena, otra, volver, cambiada }
   }
   // Deja aplicado el cambio en los datos de la pantalla (o de la demo)
   const aplicar = (S, c, id = () => -Math.random()) => {

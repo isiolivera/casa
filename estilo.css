@@ -187,3 +187,22 @@ main>input[type=search]{border:0;background:var(--card);border-radius:18px;min-h
 .tips{margin:0;padding-left:20px;display:grid;gap:10px;line-height:1.4}
 .s5 button{font-size:14px;letter-spacing:-.01em}@media(max-width:360px){.s5 button{font-size:12.5px}}
 .recg .dib{align-items:start;padding-top:22px}.recg .foto .dib svg{height:150px}
+
+/* 15. inventario, freezer y otra comida */
+nav .n7 a{font-size:10.5px;letter-spacing:-.01em}
+.anota{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}.anota input{min-height:54px;border-radius:27px;padding:0 20px}.anota .b{min-height:54px;padding:0 20px;width:auto}
+.sug{display:flex;flex-wrap:wrap;gap:8px}.sug:empty{display:none}.sug button{min-height:44px;padding:0 16px;border-radius:22px;background:var(--card);font-weight:600}.sug button::before{content:"+ "}
+.fl{display:grid;grid-template-columns:44px 48px minmax(0,1fr);gap:10px;align-items:center;padding:8px 0}.fl .img{width:48px;height:48px}.fl .nom{text-align:left;min-height:48px;line-height:1.3;overflow-wrap:anywhere}.fl small{display:block;color:var(--mut);font-size:14px}.fl .nom b{transition:color .25s}.fl.si .img{opacity:.45}.fl.si .nom b{text-decoration:line-through;color:var(--mut);font-weight:500}
+.pide{display:grid;gap:4px;justify-items:start}.pide small{color:var(--mut)}.pide .lk{min-height:44px;font-weight:600}
+.fz>button{display:grid;grid-template-columns:60px minmax(0,1fr);gap:12px;align-items:center;width:100%;padding:12px 0;text-align:left;line-height:1.35}.fz .img{width:60px;height:60px}.fz small,.guia small{display:block;color:var(--mut);font-size:14px}.fz em{display:inline-block;font-style:normal;font-weight:600;font-size:14px;margin-top:4px;padding:3px 10px;border-radius:12px;background:var(--ti);color:var(--ink)}.fz em.ojo{background:#FFE3B0;color:#6B3D00}.fz em.mal{background:#FFD3CC;color:#8A1B0B}
+#previaC{display:grid;gap:18px}#previaC:empty{display:none}.mm+.b{margin-top:2px}
+.tope{display:grid;justify-items:center;gap:2px;padding:18px;border-radius:26px;background:var(--az);color:var(--on);text-align:center}.tope strong{font-size:27px;line-height:1.15}.tope small{font-size:15px}
+dialog h3{font-size:18px;margin:0}.env{font-weight:600;margin:6px 0 0}.ol{margin:8px 0 0;padding-left:22px;display:grid;gap:8px;line-height:1.45}.ol li::marker{font-weight:700}
+.nocong,.ojo2{background:#FFE3B0;color:#5A3300;border-radius:18px;padding:12px 16px;line-height:1.4;margin:0}
+.sacac{display:grid;gap:12px;background:var(--se)}.mm input{text-align:center;font-size:21px;font-weight:600;min-width:0;width:100%}.mm .nro{width:auto;height:auto;min-height:52px;border-radius:18px;background:none!important;color:var(--ink)!important;display:grid;gap:0;font-size:inherit}.mm .nro b{font-size:23px}.mm .nro small{font-size:13px;font-weight:500;color:var(--mut)}
+.guia summary{display:grid;grid-template-columns:48px minmax(0,1fr);gap:12px;align-items:center;min-height:64px;cursor:pointer;list-style:none;line-height:1.3}.guia summary::-webkit-details-marker{display:none}.guia .img{width:48px;height:48px}.guia details[open]{padding-bottom:16px}.guia details>section{padding:6px 0 0}
+.irfz{display:grid;grid-template-columns:46px minmax(0,1fr);gap:12px;align-items:center;text-decoration:none;line-height:1.3}.irfz i{width:46px;height:46px;border-radius:50%;background:var(--az);color:var(--on);display:grid;place-items:center}.irfz svg{width:24px}.irfz small{display:block;color:var(--mut)}
+.ops{border:0;padding:0;margin:0;display:grid;gap:4px}.ops legend{font-weight:600;padding:0;margin-bottom:6px;line-height:1.35}.ops small{color:var(--mut);line-height:1.4}
+[data-ing]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:pan-y;border-radius:14px;transition:background .35s,transform .35s}.toca.apr{background:var(--ti);transform:scale(.98)}.pista{margin:0 0 8px}
+dialog select{min-height:52px;width:100%;font:inherit;border-radius:16px;padding:0 14px;border:1px solid var(--lin);background:#fff;color:var(--ink)}
+.opc .mini img{width:100%;height:100%;object-fit:cover}
