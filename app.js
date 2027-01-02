@@ -11,8 +11,8 @@ const hoy = () => new Intl.DateTimeFormat('en-CA', { timeZone: zona(), year: 'nu
 // Qué puede hacer cada uno (los mismos permisos están en la base)
 const soy = (...n) => n.includes(S.yo.nombre), puede = { agregar: () => soy('Isi'), editar: () => soy('Isi'), comprar: (t) => soy('Isi') || (soy('Mauricio') && t === 'feria') }
 // Todos parten en Fotos. Paula no ve la cocina ni el menú, y Mauricio ve el menú con sus calorías
-const VISTAS = { Paula: ['fotos', 'recetario', 'habitos', 'guardado'], Mauricio: ['fotos', 'menu', 'habitos', 'guardado'], Cote: ['fotos', 'recetario', 'habitos', 'guardado'], Balti: ['inicio', 'menu', 'fotos', 'cocina', 'habitos'], Isi: ['inicio', 'menu', 'cocina', 'fotos', 'compras', 'recetario', 'habitos'] }
-const NOMBRES = { inicio: 'Hoy', menu: 'Menú', cocina: 'Cocina', fotos: 'Fotos', recetario: 'Recetas', compras: 'Inventario', habitos: 'Hábitos', guardado: 'Guardado' }
+const VISTAS = { Paula: ['fotos', 'recetario', 'habitos', 'guardado'], Mauricio: ['fotos', 'menu', 'habitos', 'guardado'], Cote: ['fotos', 'recetario', 'habitos', 'guardado'], Balti: ['inicio', 'menu', 'fotos', 'cocina', 'habitos'], Isi: ['inicio', 'ropa', 'cocina', 'fotos', 'compras', 'recetario', 'habitos'] }
+const NOMBRES = { inicio: 'Hoy', menu: 'Menú', ropa: 'Ropa', cocina: 'Cocina', fotos: 'Fotos', recetario: 'Recetas', compras: 'Inventario', habitos: 'Hábitos', guardado: 'Guardado' }
 const vistas = () => (VISTAS[S.yo.nombre] || VISTAS.Cote).map((k) => [k, NOMBRES[k]]), hayVista = (x) => vistas().some((y) => y[0] === x)
 const cocina = () => soy('Isi', 'Balti') // los que cocinan y pueden cambiar comidas
 const AB = 'Álvaro Barrientos'
@@ -83,18 +83,21 @@ const colorDe = (n) => (n === S?.yo.nombre && valido(S.yo.color, n)) || SUYO[n] 
 const legible = (a) => { let x = a; for (let k = 0.95; contraste(x, '#ffffff') < 2.6; k -= 0.05) x = mezcla(a, '#101018', k); return x } // el mismo color, visible sobre blanco
 const mezcla = (a, b, k) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * k + parseInt(b.slice(i, i + 2), 16) * (1 - k)).toString(16).padStart(2, '0')).join('')
 const tema = (n) => {
-  const a = n ? colorDe(n) : '#0AA8FA', r = document.documentElement.style, bg = '#ffffff', ft = { '#9B1C3F': '#EC4A74', '#6B1533': '#DB5C86', '#0B7F8C': '#16B4C6' }[a] || a, cl = luz(a) > 0.42 ? 1.6 : 1
+  let g; if (!S && n) try { g = JSON.parse(localStorage.tinte) } catch {}
+  const a = g?.n === n && valido(g?.c, n) ? g.c : n ? colorDe(n) : '#0AA8FA', r = document.documentElement.style, bg = '#ffffff', ft = { '#9B1C3F': '#EC4A74', '#6B1533': '#DB5C86', '#0B7F8C': '#16B4C6' }[a] || a, cl = luz(a) > 0.42 ? 1.6 : 1
   // las letras van siempre en negro: el color queda para los fondos
-  for (const [k, v] of Object.entries({ az: a, on: encima(a), tx: '#17181c', ag: mezcla(a, bg, 0.6), so: a + '55', t1: mezcla(ft, bg, 0.13 * cl), t3: mezcla(ft, bg, 0.26 * cl), t4: mezcla(ft, bg, 0.42 * cl) })) r.setProperty('--' + k, v)
+  const T = { az: a, on: encima(a), tx: '#17181c', ag: mezcla(a, bg, 0.6), so: a + '55', t1: mezcla(ft, bg, 0.13 * cl), t3: mezcla(ft, bg, 0.26 * cl), t4: mezcla(ft, bg, 0.42 * cl) }
+  for (const k in T) r.setProperty('--' + k, T[k])
+  if (S && !datos.demo) try { localStorage.tinte = JSON.stringify({ n, c: a, v: T }) } catch {}
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', mezcla(ft, bg, 0.13 * cl))
 }
 const TIC = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.500l5.500 5.500L20 6.500"/></svg>'
 const ahora = () => hoy()
-let contar = false, opc = [], otraC = null, inv = 'lista', anota = '', buscaO = '', S = null, semana = null, parte = '', vistos = new Set(), tocado = null, viaje = null, tm = true, modo = 'semana', plano = 'semana', verDe = '', diaMenu = '', corre = hoy(), ultimoHoy = hoy(), habRango = '', avisosOn = null, reloj
+let contar = false, parteR = 'looks', catR = 'poleras', modoA = 'deslizar', puesto = [], filtroL = 'todos', deHoy = false, opc = [], otraC = null, inv = 'lista', anota = '', buscaO = '', S = null, semana = null, parte = '', vistos = new Set(), tocado = null, viaje = null, tm = true, modo = 'semana', plano = 'semana', verDe = '', diaMenu = '', corre = hoy(), ultimoHoy = hoy(), habRango = '', avisosOn = null, reloj
 
 const avisar = (t) => { const a = $('#aviso'); a.textContent = t; a.hidden = true; void a.offsetWidth; a.hidden = false; clearTimeout(reloj); reloj = setTimeout(() => (a.hidden = true), 3800) }
 // Cambia en pantalla al tiro; si falla, vuelve a cargar lo real
-const porque = (e) => (/^(PGRST20|42P01|42703)/.test(e?.code || '') ? 'Falta correr el último archivo en Supabase.' : e?.message === 'vacío' ? 'Escribe un nombre.' : e?.message === 'número' ? 'Escribe un número, por ejemplo 4 o 1,5.' : e?.message === 'tarde' ? 'Ese día ya no se puede cambiar.' : e?.code ? 'No se guardó. Prueba de nuevo.' : 'No se guardó. Revisa tu conexión y prueba de nuevo.')
+const porque = (e) => (/^(PGRST20|42P01|42703)/.test(e?.code || '') ? 'Falta correr el último archivo en Supabase.' : e?.message === 'vacío' ? 'Escribe un nombre.' : e?.message === 'sin foto' ? 'Elige al menos una foto.' : e?.message === 'foto' || e?.name === 'InvalidStateError' ? 'No pude abrir una de las fotos. Quítala y prueba de nuevo.' : e?.message === 'fecha' ? 'Elige hoy o un día que ya pasó.' : e?.message === 'número' ? 'Escribe un número, por ejemplo 4 o 1,5.' : e?.message === 'tarde' ? 'Ese día ya no se puede cambiar.' : e?.code ? 'No se guardó. Prueba de nuevo.' : 'No se guardó. Revisa tu conexión y prueba de nuevo.')
 async function guardar(cambio, accion, ok) {
   cambio?.(); pinta()
   try { await accion(); if (ok) avisar(ok); return true } catch (e) { console.error(e); avisar(porque(e)); await cargar(true).catch(() => {}); return false }
@@ -276,6 +279,13 @@ const marcadoHoy = (k) => S.habitos.some((x) => x.persona === S.yo.id && x.fecha
 // Días seguidos: los de antes más el de hoy, si ya está marcado
 const racha = (k) => { const r = S.rachas?.find((x) => x.habito === k), on = marcadoHoy(k), n = (r?.previa || 0) + (on ? 1 : 0); return { n, on, mejor: Math.max(r?.mejor || 0, n), meta: METAS.find((m) => m > n) || n + 100 } }
 const dias = (n) => `${n} ${n === 1 ? 'día' : 'días'}`
+// El año: un mes por fila y un cuadrito por día, más fuerte mientras más hábitos hizo. Tocar un mes lo abre
+function delAno(p, HAB, DD, si, tapa, n, i) {
+  const c = HAB[0][3], H = hoy(), K = HAB.map((x) => x[0]), A_ = DD[0].slice(0, 4), niv = (f) => K.filter((k) => si(p.id, f, k)).length
+  const col = (m) => (!m ? '' : m === K.length ? c : mezcla(c, '#ffffff', m / K.length <= 0.5 ? 0.38 : 0.68))
+  const meses = ML.map((m, j) => { const L = DD.filter((f) => +f.slice(5, 7) === j + 1), fut = L[0] > H, N = L.reduce((s, f) => s + (niv(f) ? 1 : 0), 0); return `<button data-a="irMes" data-v="${L[0]}" ${fut ? 'disabled' : ''} aria-label="${m}: ${plural(N, 'día', 'días')} con hábitos"><b>${m.slice(0, 3)}</b>${L.map((f) => { const q = niv(f); return `<i class="${f > H ? 'fu' : f === H ? 'ho' : ''}" ${q ? `style="background:${col(q)}"` : ''}></i>` }).join('')}</button>` }).join('')
+  return `<section class="card ano">${tapa}<div class="anual">${meses}</div><div class="totA">${HAB.map((x) => `<div>${i(x)}<span>${h(x[2])}</span><b>${plural(n(x[0]), 'día', 'días')}</b></div>`).join('')}</div></section>`
+}
 const rachas = () => `<section><h2>Tus rachas</h2><div class="card lista">${habDe(S.yo.id).map((x) => { const r = racha(x[0]), t = !r.n ? 'Márcalo hoy y parte tu racha' : !r.on ? `Llevas ${dias(r.n)}. Márcalo hoy para seguir` : r.n === 1 ? 'Primer día. Mañana van 2' : `${dias(r.n)} seguidos`; return `<div class="racha ${r.n ? '' : 'cero'}"><i style="background:${x[3]};color:${x[4]}">${ico(x[5])}</i><div><b>${h(x[2])}</b><small>${t}</small>${r.n ? `<span class="barra" aria-hidden="true"><i data-mv="r${x[0]}" data-val="${r.n / r.meta}"></i></span><small>${r.meta - r.n === 1 ? 'Falta 1 día' : `Faltan ${r.meta - r.n} días`} para ${r.meta}${r.mejor > r.n ? ` · tu mejor: ${r.mejor}` : ''}</small>` : r.mejor > 1 ? `<small>Tu mejor: ${dias(r.mejor)}</small>` : ''}</div><strong>${LLAMA}${r.n}</strong></div>` }).join('')}</div></section>`
 const toggles = (chico) => { const mio = marcadoHoy, L = habDe(S.yo.id); return `<div class="hab ${chico ? 'ch' : ''} ${L.length === 4 ? 'cuatro' : ''}">${L.map((x) => `<button data-a="habito" data-v="${x[0]}" aria-pressed="${mio(x[0])}" style="--c:${x[3]};--t:${x[4]};--i:${x[3][0] === '#' && x[0][0] === 'p' ? legible(x[3]) : 'var(--ink)'}">${racha(x[0]).n > 1 ? `<em aria-label="${dias(racha(x[0]).n)} seguidos">${LLAMA}${racha(x[0]).n}</em>` : ''}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${x[5]}</svg><span>${h(x[1])}</span>${chico ? '' : `<small>${mio(x[0]) ? 'Listo' : 'Marcar'}</small>`}</button>`).join('')}</div>` }
 
@@ -293,7 +303,7 @@ window.imgLista = (i) => { imgListas.add(i.getAttribute('src')); i.classList.add
 const imagen = (url, alt, x = '') => `<span class="fi ${x}">${url ? `<img class="${imgListas.has(url) ? 'ok' : ''}" src="${h(url)}" alt="${h(alt)}" decoding="async" ${x === 'post-i' ? 'loading="lazy"' : ''} onload="imgLista(this)" onerror="this.remove()">` : ''}</span>`
 const comentariosDe = (id) => S.comentarios.filter((x) => x.comida === id)
 const coment = (x) => `<p class="cm"><b>${h(per(x.persona).nombre)}</b> ${h(x.texto)}${x.persona === S.yo.id ? ` <button data-a="borraComentario" data-v="${x.id}" aria-label="Borrar mi comentario">Borrar</button>` : ''}</p>`
-const nombreFoto = (c) => c.plato || `La comida de ${per(c.persona).nombre}`
+const nombreFoto = (c) => (c.plato ? (c.plato.length > 60 ? c.plato.slice(0, 57).trim() + '…' : c.plato) : `Foto de ${per(c.persona).nombre}`)
 // ¿Sabías que…? Los de adulto mayor (marcados con 1) salen solo a Paula y Mauricio. Queda ahí hasta que tocan Leído; el siguiente sale al volver a entrar, desde una hora después.
 // Cuando ya leyeron todos, no aparece más
 let tocaSabias = false
@@ -303,7 +313,9 @@ const sabias = () => { const x = tocaSabias && (soy('Paula', 'Mauricio') ? SABIA
 const gustan = (id) => (S.me_gusta || []).filter((x) => x.comida === id), meGusta = (id) => gustan(id).some((x) => x.persona === S.yo.id), guarde = (id) => (S.guardados || []).some((x) => x.comida === id)
 const CORA = '<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7.500-4.500-7.500-10A4.200 4.200 0 0 1 12 7.500 4.200 4.200 0 0 1 19.500 10c0 5.500-7.500 10-7.500 10z"/></svg>'
 const quienes = (id) => { const L = gustan(id).map((x) => per(x.persona).nombre).filter(Boolean), O = L.filter((n) => n !== S.yo.nombre), N = [...(meGusta(id) ? ['ti'] : []), ...O]; if (!N.length) return ''; const t = N.length <= 3 ? N : [...N.slice(0, 2), `${N.length - 2} más`]; return `<button class="gustos" data-a="verGustos" data-v="${id}"><span>${L.slice(0, 4).map(cara).join('')}</span><em>${N.length > 1 ? 'Les' : 'Le'} gusta ${lista(t.map((x) => 'a ' + h(x)))}</em></button>` }
-const post = (c) => { const L = comentariosDe(c.id), q = per(c.persona).nombre, g = meGusta(c.id), s = guarde(c.id); return `<article class="post" id="post-${c.id}"><header>${cara(q)}<div><b>${h(q)}</b><small>${cuando(c.creado, c.persona)}</small></div>${c.persona === S.yo.id ? `<button class="edit" data-a="editaFoto" data-v="${c.id}">Editar</button>` : ''}</header>${imagen(c.url, nombreFoto(c), 'post-i')}<div class="pie">${c.plato ? `<h2>${h(c.plato)}</h2>` : ''}<div class="acc"><button data-a="gusta" data-v="${c.id}" aria-pressed="${g}">${CORA}Me gusta</button><button data-a="comentar" data-v="${c.id}">Comentar</button><button class="gua" data-a="guarda" data-v="${c.id}" aria-pressed="${s}" aria-label="${s ? 'Quitar de guardado' : 'Guardar esta foto'}">${ico(NAV.guardado)}</button></div>${quienes(c.id)}${L.slice(-3).map(coment).join('')}${L.length > 3 ? `<button class="edit" data-a="comentar" data-v="${c.id}">Ver los ${L.length} comentarios</button>` : ''}</div></article>` }
+const varias = (c) => (c.urls?.length > 1 ? c.urls : null)
+const galeria = (c) => { const L = varias(c); if (!L) return imagen(c.url, nombreFoto(c), 'post-i'); return `<div class="post-i car" data-en="ini"><div class="riel" data-c="${c.id}" tabindex="0" role="group" aria-label="${L.length} fotos, desliza hacia el lado">${L.map((u, i) => imagen(u, `${nombreFoto(c)}, foto ${i + 1} de ${L.length}`)).join('')}</div><span class="ncar" aria-hidden="true">1/${L.length}</span>${[-1, 1].map((d) => `<button class="pasaC ${d < 0 ? 'iz' : 'de'}" data-a="pasaC" data-v="${c.id}|${d}" aria-label="Foto ${d < 0 ? 'anterior' : 'siguiente'}">${flecha(d)}</button>`).join('')}</div><div class="puntos" aria-hidden="true">${L.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` }
+const post = (c) => { const L = comentariosDe(c.id), q = per(c.persona).nombre, g = meGusta(c.id), s = guarde(c.id); return `<article class="post" id="post-${c.id}"><header>${cara(q)}<div><b>${h(q)}</b><small>${cuando(c.creado, c.persona)}</small></div>${c.persona === S.yo.id ? `<button class="edit" data-a="editaFoto" data-v="${c.id}">Editar</button>` : ''}</header>${galeria(c)}<div class="pie">${c.plato ? (c.plato.length > 60 || c.plato.includes('\n') ? `<p class="texto">${h(c.plato)}</p>` : `<h2>${h(c.plato)}</h2>`) : ''}<div class="acc"><button data-a="gusta" data-v="${c.id}" aria-pressed="${g}">${CORA}Me gusta</button><button data-a="comentar" data-v="${c.id}">Comentar</button><button class="gua" data-a="guarda" data-v="${c.id}" aria-pressed="${s}" aria-label="${s ? 'Quitar de guardado' : 'Guardar esta foto'}">${ico(NAV.guardado)}</button></div>${quienes(c.id)}${L.slice(-3).map(coment).join('')}${L.length > 3 ? `<button class="edit" data-a="comentar" data-v="${c.id}">Ver los ${L.length} comentarios</button>` : ''}</div></article>` }
 
 const video = (v) => `<a class="card vid" href="https://www.youtube.com/watch?v=${encodeURIComponent(v.id)}" target="_blank" rel="noopener"><i><svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M8 5.500v13l11-6.500z"/></svg></i><span><b>${v.igual ? 'Ver video' : 'Ver video parecido'}</b><small>${h(v.n)}, ${h(v.por)}</small>${v.cambio ? `<small>Cambios nuestros: ${h(v.cambio)}.</small>` : ''}</span></a>`
 // Recetario de todos: lo que sube cada uno más las recetas del menú
@@ -379,6 +391,80 @@ const formC = (x) => `<form data-f="congela" data-v="${x.id || ''}" style="displ
 const abreC = (t, x) => { abrir(t, formC(x)); const f = $('[data-f=congela]', dlg); f.dataset.auto = x.tipo ? '' : '1'; $('#previaC').innerHTML = previaC(f) }
 const mueveC = (e) => { const f = e.target.closest?.('[data-f=congela]'); if (!f || !['nombre', 'tipo', 'fecha'].includes(e.target.name)) return; if (e.target.name === 'tipo') f.dataset.auto = ''; if (e.target.name === 'nombre' && f.dataset.auto) f.tipo.value = freezer.busca(f.nombre.value)?.k || ''; $('#previaC').innerHTML = previaC(f) }
 const numero = (t) => { const m = /^(\d+) (\d+)\/(\d+)$|^(\d+)\/(\d+)$/.exec(String(t).trim()); return m ? (m[4] ? m[4] / m[5] : +m[1] + m[2] / m[3]) : parseFloat(String(t).replace(',', '.')) }
+// ---- Ropa: los 53 looks, los que arma Isi y sus prendas
+const fotoP = (id) => `ropa/prendas/${id}.webp`, dicho = (id) => { const p = ROPA.P[id]; return p ? `${p.n}, ${p.c.toLowerCase()}` : '' }
+const lienzo = (ids) => `<span class="lienzo">${ROPA.arma(ids).map((x) => `<img src="${fotoP(x.id)}" alt="" style="left:${x.x.toFixed(2)}%;top:${x.y.toFixed(2)}%;width:${x.w.toFixed(2)}%;z-index:${x.z}">`).join('')}</span>`
+const todosLooks = () => [...[...(S.looks || [])].sort((a, b) => b.id - a.id).map((x) => ({ k: `m${x.id}`, mio: x.id, prendas: x.prendas, n: `Look armado por ti: ${x.prendas.map(dicho).filter(Boolean).join('; ')}` })), ...ROPA.looks.map(([k, n, prendas]) => ({ k, n, prendas }))]
+// Cada uso queda con su fecha. Por 30 días el look sale apagado; después vuelve a verse, con el tiempo que lleva sin usarse
+const REPOSO = 30, usosDe = (k) => (S.looks_usados || []).filter((x) => x.look === k).sort((a, b) => b.fecha.localeCompare(a.fecha)), diasDe = (f) => Math.max(0, Math.round((F(hoy()) - F(f)) / 864e5))
+const haceL = (f) => { const n = diasDe(f); return n < 14 ? hace(f) : n < 60 ? `hace ${Math.floor(n / 7)} semanas` : n < 365 ? `hace ${Math.floor(n / 30.4)} meses` : `hace más de ${plural(Math.floor(n / 365), 'año', 'años')}` }
+const fechaU = (f) => `${dow(f).toLowerCase()} ${F(f).getDate()} de ${ML[F(f).getMonth()]}${f.slice(0, 4) !== hoy().slice(0, 4) ? ' de ' + f.slice(0, 4) : ''}`
+const figL = (x) => (x.mio ? lienzo(x.prendas) : `<img src="ropa/looks/${x.k}.jpg" alt="" width="900" height="1200" loading="lazy">`)
+const claseL = (U) => (!U.length ? '' : diasDe(U[0].fecha) < REPOSO ? 'si' : 'antes')
+const selloL = (U) => (U.length ? `<span class="sello">${TIC}<b>${diasDe(U[0].fecha) ? '' : 'Usado '}${haceL(U[0].fecha)}</b></span>` : '')
+const botonU = (x, U) => { const on = U[0]?.fecha === hoy(); return `<button class="uso" data-a="usoL" data-v="${x.k}" aria-pressed="${on}" aria-label="${on ? 'Usado hoy, tocar para quitar' : U.length ? 'Lo usé hoy' : 'Ya lo usé'}: ${h(x.n)}"><i>${TIC}</i>${on ? 'Usado hoy' : U.length ? 'Lo usé hoy' : 'Ya lo usé'}</button>` }
+function verLooks() {
+  const T = todosLooks().map((x) => ({ x, U: usosDe(x.k) })), usados = T.filter((y) => y.U.length), L = filtroL === 'sin' ? T.filter((y) => !y.U.length) : filtroL === 'usados' ? [...usados].sort((a, b) => a.U[0].fecha.localeCompare(b.U[0].fecha)) : T
+  return `<div class="chips">${[['todos', 'Todos', T.length], ['sin', 'Sin usar', T.length - usados.length], ['usados', 'Ya usados', usados.length]].map(([k, n, c]) => `<button data-a="filtroL" data-v="${k}" aria-pressed="${filtroL === k}"><b>${n} ${c}</b></button>`).join('')}</div>${filtroL === 'usados' && usados.length > 1 ? '<p class="m">Primero los que llevas más tiempo sin usar, por si quieres repetir.</p>' : ''}
+    ${L.length ? `<div class="looks">${L.map(({ x, U }) => `<article class="look ${claseL(U)}"><button class="ver" data-a="verL" data-v="${x.k}" aria-label="Ver más grande${U.length ? ' y sus fechas' : ''}: ${h(x.n)}">${figL(x)}${selloL(U)}</button>${botonU(x, U)}${U.length || x.mio ? `<div class="pieL">${U.length ? `<button data-a="verL" data-v="${x.k}">${U.length > 1 ? `${U.length} veces` : '1 vez'} · ${corta(U[0].fecha).slice(4)}</button>` : ''}${x.mio ? `<button data-a="borraLook" data-v="${x.mio}">Borrar</button>` : ''}</div>` : ''}</article>`).join('')}</div>` : `<div class="card"><b>${filtroL === 'sin' ? 'Ya usaste todos tus looks' : 'Todavía no marcas ninguno'}</b><small>${filtroL === 'sin' ? 'En "Ya usados" están primero los que llevas más tiempo sin repetir.' : 'Toca "Ya lo usé" en un look y queda con la fecha.'}</small></div>`}`
+}
+const fichaL = (k) => { const x = todosLooks().find((y) => y.k === k), U = usosDe(k), otro = `<form data-f="otroDia" data-v="${k}" class="otrod">${campo('fecha', U.length ? '¿Lo usaste otro día?' : '¿Qué día lo usaste?', mas(hoy(), -1), `type="date" required max="${hoy()}"`)}<button class="b s">Anotar</button></form>`, atras = deP ? `<button class="volver" data-a="verP" data-v="${deP}|${k}">‹ Volver a los looks con esta prenda</button>` : ''; if (!x) return
+  if (!U.length) return abrir('', `<div class="look gran solo"><div class="fondoL"><span class="ver" role="img" aria-label="${h(x.n)}">${figL(x)}</span></div>${botonU(x, U).replace('Ya lo usé</button>', 'Lo usé hoy</button>')}</div><details class="otroL"><summary>Lo usé otro día</summary>${otro}</details>${atras}`)
+  abrir(`Lo has usado ${plural(U.length, 'vez', 'veces')}`, `<div class="look gran"><span class="ver">${figL(x)}</span>${botonU(x, U)}</div>
+  ${U.length ? `<section><h3>Cuándo lo usaste</h3><div class="lista fechasL">${U.map((u) => `<div><span><b>${fechaU(u.fecha).replace(/^./, (c) => c.toUpperCase())}</b><small>${haceL(u.fecha).replace(/^./, (c) => c.toUpperCase())}</small></span><button class="edit" data-a="quitaU" data-v="${u.id}|${k}" aria-label="Quitar el ${fechaU(u.fecha)}">Quitar</button></div>`).join('')}</div></section>` : ''}
+  ${otro}${atras}`) }
+// Al tocar una prenda: sus looks para deslizar. Primero los que no ha usado y después los que lleva más tiempo sin usar
+let deP = '', looksP = []
+const verPrenda = (id, k) => { const u = (x) => usosDe(x.k)[0]?.fecha || ''
+  if (deP !== id || !k) looksP = todosLooks().filter((x) => x.prendas.includes(id)).sort((a, b) => u(a).localeCompare(u(b))).map((x) => x.k)
+  deP = id; abrir(`<span class="cabP"><img src="${fotoP(id)}" alt=""><span>${h(ROPA.P[id].n)}<small>${looksP.length ? plural(looksP.length, 'look', 'looks') + ' con esta prenda' : 'Todavía sin looks'}</small></span></span>`, '<div id="looksP"></div>'); pintaP(Math.max(0, looksP.indexOf(k))) }
+function pintaP(en) {
+  const T = todosLooks(), L = looksP.map((k) => T.find((x) => x.k === k)).filter(Boolean), n = L.length, e0 = $('#looksP .rielP'), i = Math.min(n - 1, en ?? (e0 ? cualP(e0) : 0))
+  $('#looksP').innerHTML = n ? `<div class="marcoP"><div class="rielP" tabindex="0" role="group" aria-label="Looks con esta prenda, desliza hacia el lado">${L.map((x) => { const U = usosDe(x.k); return `<article class="look ${U.length ? 'antes' : ''}"><button class="ver" data-a="verL" data-v="${x.k}" aria-label="Ver más grande: ${h(x.n)}">${figL(x).replace(' loading="lazy"', '')}${selloL(U)}</button>${botonU(x, U)}</article>` }).join('')}</div>${n > 1 ? [-1, 1].map((d) => `<button class="pasaC ${d < 0 ? 'iz' : 'de'}" data-a="pasaP" data-v="${d}" aria-label="Look ${d < 0 ? 'anterior' : 'siguiente'}">${flecha(d)}</button>`).join('') : ''}</div><p class="m cuentaP" aria-live="polite">${i + 1} de ${n}</p>` : '<p class="m">Puedes armar uno en "Armar look".</p>'
+  irP(i, false); if (n) marcaP($('#looksP .rielP'))
+}
+const pasoP = (e) => (e.children[1] ? e.children[1].offsetLeft - e.children[0].offsetLeft : e.clientWidth), cualP = (e) => Math.max(0, Math.min(e.children.length - 1, Math.round(e.scrollLeft / pasoP(e))))
+const marcaP = (e) => { const i = cualP(e), n = e.children.length; $('.cuentaP').textContent = `${i + 1} de ${n}`; e.parentNode.dataset.en = i === 0 ? 'ini' : i === n - 1 ? 'fin' : '' }
+const irP = (i, suave = true) => { const e = $('#looksP .rielP'); if (e) e.scrollTo({ left: i * pasoP(e), behavior: suave && !quieto.matches ? 'smooth' : 'instant' }) }
+const anotaUso = async (look, fecha) => { const x = await datos.agrega('looks_usados', { look, fecha }); S.looks_usados = [...S.looks_usados.filter((y) => y.id && y.id !== x.id), x]; pinta() }
+// Una prenda por categoría; polera o blusa, pantalón o jeans, una sola capa, zapatos o zapatillas
+const PAR = [['poleras', 'blusas'], ['pantalones', 'jeans'], ['chaquetas', 'sueteres-y-chalecos'], ['zapatos', 'zapatillas']]
+const tapa = (k) => PAR.find((x) => x.includes(k)) || [k]
+// Deslizar: las poleras y blusas arriba, los pantalones y jeans abajo, a su tamaño real y unidos en la cintura
+const RIEL = { a: ROPA.prendas.filter((p) => PAR[0].includes(p[1])).map((p) => ROPA.P[p[0]]), b: ROPA.prendas.filter((p) => PAR[1].includes(p[1])).map((p) => ROPA.P[p[0]]) }
+const CINT = Math.max(...RIEL.a.map((p) => p.h - p.solapa)), SOL = Math.max(...RIEL.a.map((p) => p.solapa)), LARGO = Math.max(...RIEL.b.map((p) => p.h))
+const enRiel = (k) => RIEL[k].findIndex((p) => puesto.includes(p.id)), otrasR = () => puesto.filter((x) => !RIEL.a.includes(ROPA.P[x]) && !RIEL.b.includes(ROPA.P[x]))
+const porFuera = () => { const a = RIEL.a[enRiel('a')]; return !!a && (a.modo === 2 || (a.modo === 1 && !puesto.some((x) => ROPA.P[x].k === 'cinturones'))) }
+const dichoR = () => ['a', 'b'].map((k) => dicho(RIEL[k][enRiel(k)].id)).join(' con ')
+const flecha = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d < 0 ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'}"/></svg>`
+function verDeslizar() {
+  for (const k of ['a', 'b']) if (enRiel(k) < 0) puesto = [...puesto, RIEL[k][0].id]
+  const riel = (k, t) => { const i = enRiel(k); return `<div class="rr r${k}" data-r="${k}" tabindex="0" role="group" aria-label="${t}, desliza hacia el lado">${RIEL[k].map((p, j) => `<button class="${j === i ? 'on' : ''}" data-a="irR" data-v="${k}${j}" tabindex="-1" aria-label="${h(dicho(p.id))}"><img src="${fotoP(p.id)}" alt="" draggable="false" style="width:calc(var(--u)*${p.w})${k === 'a' ? `;margin-bottom:calc(var(--u)*${SOL - p.solapa})` : ''}"></button>`).join('')}</div>` }, O = otrasR()
+  const pasa = (k, t) => [-1, 1].map((d) => `<button class="pasaR p${k} ${d < 0 ? 'iz' : 'de'}" data-a="pasaR" data-v="${k}${d}" aria-label="${d < 0 ? 'Anterior' : 'Siguiente'}: ${t}">${flecha(d)}</button>`).join('')
+  return `<div class="desliza ${porFuera() ? 'fuera' : ''}" style="--t:${CINT + LARGO + 8};--ci:${CINT + 4};--so:${SOL};--la:${LARGO + 4}">${riel('a', 'Poleras y blusas')}${riel('b', 'Pantalones y jeans')}${pasa('a', 'polera o blusa')}${pasa('b', 'pantalón o jeans')}</div><p class="quedaR oculto" aria-live="polite">${h(dichoR())}</p>
+    ${O.length ? `<div class="tambien"><span>También lleva</span>${O.map((x) => `<img src="${fotoP(x)}" alt="${h(dicho(x))}">`).join('')}</div>` : ''}
+    <div class="fila"><button class="b s" data-a="sumaR">${O.length ? 'Cambiar lo demás' : 'Sumar zapatos, bolso y más'}</button><button class="b" data-a="guardaL">Guardar look</button></div>`
+}
+const irRiel = (k, i, suave = true) => { const e = $(`.rr[data-r=${k}]`), b = e?.children[i]; if (b) e.scrollTo({ left: i * b.offsetWidth, behavior: suave && !quieto.matches ? 'smooth' : 'instant' }) }
+// Carruseles: lo que queda al medio es lo elegido. Al volver a pintar, cada uno sigue donde estaba
+const vaEn = new Map()
+document.addEventListener('scroll', ({ target: e }) => {
+  if (!e.dataset) return
+  if (e.classList.contains('rielP')) { marcaP(e); return }
+  if (e.dataset.r) { const k = e.dataset.r, i = Math.round(e.scrollLeft / e.children[0].offsetWidth), p = RIEL[k][i], ya = enRiel(k); if (!p || i === ya) return
+    puesto = puesto.map((x) => (x === RIEL[k][ya]?.id ? p.id : x)); [...e.children].forEach((b, j) => b.classList.toggle('on', j === i)); e.parentNode.classList.toggle('fuera', porFuera()); $('.quedaR').textContent = dichoR() }
+  else if (e.dataset.c) { const i = Math.round(e.scrollLeft / e.clientWidth), c = e.closest('.post'); vaEn.set(e.dataset.c, i); marcaC(c, i) }
+}, { capture: true, passive: true })
+const marcaC = (c, i) => { const P = c.querySelectorAll('.puntos i'); $('.ncar', c).textContent = `${i + 1}/${P.length}`; P.forEach((x, j) => x.classList.toggle('on', j === i)); $('.car', c).dataset.en = i === 0 ? 'ini' : i === P.length - 1 ? 'fin' : '' }
+const acomoda = () => { for (const k of ['a', 'b']) irRiel(k, enRiel(k), false); main.querySelectorAll('.riel').forEach((e) => { const i = vaEn.get(e.dataset.c); if (i) { e.scrollTo({ left: i * e.clientWidth, behavior: 'instant' }); marcaC(e.closest('.post'), i) } }) }
+addEventListener('resize', () => S && acomoda())
+const verArmar = () => `<div class="chips modoA">${[['deslizar', 'Deslizar'], ['elegir', 'Elegir una a una']].map(([k, n]) => `<button data-a="modoA" data-v="${k}" aria-pressed="${modoA === k}"><b>${n}</b></button>`).join('')}</div>${modoA === 'deslizar' ? verDeslizar() : verElegir()}`
+function verElegir() {
+  const de = (k) => ROPA.prendas.filter((p) => p[1] === k)
+  return `<div class="armado"><div class="card marco">${puesto.length ? lienzo(puesto) : '<span class="lienzo vac"><span>Elige prendas abajo y aquí ves cómo quedan juntas</span></span>'}</div><div class="bts"><button class="b s" data-a="vaciaL" ${puesto.length ? '' : 'disabled'}>Empezar de nuevo</button><button class="b" data-a="guardaL" ${puesto.length > 1 ? '' : 'disabled'}>Guardar look</button></div><div class="chips">${ROPA.cats.map(([k, n]) => `<button data-a="catR" data-v="${k}" aria-pressed="${k === catR}"><b>${n}${puesto.some((x) => ROPA.P[x].k === k) ? ' ✓' : ''}</b></button>`).join('')}</div></div>
+    <div class="ropas">${de(catR).map((p) => `<button class="pr" data-a="ponR" data-v="${p[0]}" aria-pressed="${puesto.includes(p[0])}" aria-label="${h(dicho(p[0]))}"><img src="${fotoP(p[0])}" alt=""><i>${TIC}</i></button>`).join('')}</div>`
+}
+const verPrendas = () => ROPA.cats.map(([k, n]) => `<section><h2>${n}</h2><div class="ropas">${ROPA.prendas.filter((p) => p[1] === k).map((p) => `<button class="pr" data-a="verP" data-v="${p[0]}" aria-label="Ver los looks con ${h(dicho(p[0]))}"><img src="${fotoP(p[0])}" alt="" width="${p[4]}" height="${p[5]}" loading="lazy"></button>`).join('')}</div></section>`).join('')
 // ---- Otra comida para un día
 const recetasO = () => { const q = sinTilde(buscaO.trim()), L = recetasTodas().filter((r) => !r.snack && r.g !== 'd' && r.g !== 'p' && r.pasos.length && (!q || sinTilde(r.nombre + ' ' + r.i.join(' ')).includes(q))); return L.slice(0, q ? 12 : 5).map((r) => `<button class="item opc" data-a="otraDe" data-v="r|${r.id}"><span class="mini">${r.url ? `<img src="${h(r.url)}" alt="">` : figura(r)}</span><div><b>${h(r.nombre)}</b><small>${[rotulo(r), r.tt || (r.min ? duracion(r.min) : '')].filter(Boolean).map(h).join(' · ')}</small></div></button>`).join('') || '<p class="m">No hay recetas con eso.</p>' }
 const botonOtra = (f) => { const d = D(f); if (!cocina() || !d || f < hoy()) return ''; const c = motor().cambiada(f); return c ? `<button class="b s" data-a="vuelve" data-v="${f}">Volver a lo que tocaba</button>` : `<button class="b s" data-a="otra" data-v="${f}">${libre(d.cena) ? 'Poner una comida este día' : '¿No te apetece? Elige otra cena'}</button>` }
@@ -386,18 +472,19 @@ const botonOtra = (f) => { const d = D(f); if (!cocina() || !d || f < hoy()) ret
 const V = {
   inicio() {
     const f = ahora(), d = D(f), yo = S.yo.nombre, T = tareas(f), papa = soy('Mauricio'), mias_ = T.filter((x) => x.q === yo && !x.coc), coc = T.find((x) => x.q === yo && x.coc), prox = papa && viajes().find((x) => x.fecha > f && x.falta), al = almuerzoDe(yo, d), prim = S.dias[0]?.fecha
-    return `${arriba('Lo que te toca hoy')}<p class="m bajo">${fechaL(f)}</p>
+    return `${arriba('Lo que te toca hoy')}${soy('Isi') ? `<div class="m bajo fsem"><span>${fechaL(f)}</span><a class="lk" href="#semana">Ver la semana</a></div>` : `<p class="m bajo">${fechaL(f)}</p>`}
     ${activar()}
     <section>${coc ? hero(d, yo, true) : ''}${mias_.length ? `<div class="card lista">${mias_.map((x) => `<div class="tar ${hecho(x.k) ? 'si' : ''}">${check(x.k, x.x)}<div><b>${h(x.x)}</b>${x.s ? `<small>${h(x.s)}</small>` : ''}${x.l ? `<a class="lk" href="${x.l}" ${x.v ? `data-a="viaje" data-v="${x.v}"` : ''}>Ver la lista</a>` : ''}</div><span class="m">${h(x.h || '')}</span></div>`).join('')}</div>` : coc ? '' : `<div class="card"><b>Hoy no te toca nada</b>${prox ? `<small>La próxima feria es el ${dow(prox.fecha).toLowerCase()} ${F(prox.fecha).getDate()}</small>` : ''}</div>`}</section>
     ${margen(f, yo)}${seTermina(f, yo)}
     ${fuera(d) ? '<section class="card"><b>Estos días no estás en el menú</b><small>Isi y Mauricio comen de a dos. En Menú puedes ver qué toca.</small></section>' : d ? `<section><h2>Lo que comes hoy</h2><div class="platos">${al ? (al.k ? comida(al.t, al.x, al.s, macros(al.k.alm_kcal, al.k.alm_prot), f, (yo === 'Balti' && d.ens_vianda) || d.ens_alm) : `<div class="comida sola"><span><small>${al.t}</small><b>${h(al.x)}</b></span></div>`) : '<div class="comida sola"><span><small>Almuerzo</small><b>Almuerzas en el trabajo</b></span></div>'}${libre(d.cena) ? '<div class="comida sola"><span><small>Cena</small><b>Libre, o lo que quede en el refri</b></span></div>' : comida('Cena', d.cena, papa && d.cocina && !wraps(d) ? '' : quienCena(d), macros(d.cena_kcal, d.cena_prot), f, d.ens_cena, altTxt(d))}</div></section>` : `<section class="card"><b>${prim && f < prim ? `El menú parte el ${corta(prim)}` : 'No hay menú para hoy'}</b></section>`}
 `
   },
+  semana() { return V.menu() },
   menu() {
     if (soy('Mauricio')) return menuM()
     const W = [...new Set(S.dias.map((d) => domingo(d.fecha)))]; if (!W.includes(semana)) semana = W.includes(domingo(ahora())) ? domingo(ahora()) : W.find((w) => w > hoy()) || W[W.length - 1]
     const i = W.indexOf(semana), tramo = (w) => `${corta(w).slice(4)} al ${corta(mas(w, 6)).slice(4)}`, b = (n, l, t) => (W[n] ? `<button data-a="semana" data-v="${W[n]}" aria-label="${l}">${t}</button>` : '<span></span>')
-    const cab = `<h1>Menú</h1>${segm('plano', [['semana', 'Semana'], ['mes', 'Mes']], plano)}`
+    const cab = `${soy('Isi') ? `<a class="volver" href="#inicio">‹ Hoy</a><h1>${plano === 'mes' ? 'El mes' : 'La semana'}</h1>` : '<h1>Menú</h1>'}${segm('plano', [['semana', 'Semana'], ['mes', 'Mes']], plano)}`
     const M = delMes(semana), m1 = W[W.indexOf(M[0]) - 1], m2 = W[W.indexOf(M[M.length - 1]) + 1], bm = (w, l, t) => (w ? `<button data-a="semana" data-v="${w}" aria-label="${l}">${t}</button>` : '<span></span>')
     const pagMes = m1 || m2 ? `<div class="pag">${bm(m1, 'Mes anterior', '‹')}<h2 style="text-align:center">${corta(M[0]).slice(4)} al ${corta(mas(M[M.length - 1], 6)).slice(4)}</h2>${bm(m2, 'Mes siguiente', '›')}</div>` : ''
     const hojas = (t, L) => soy('Mauricio') ? '' : `<section class="card" style="display:grid;gap:12px"><h2>${t}</h2>${L.map((x) => `<div class="hj"><b>${x[0]}</b><button data-a="imprimir" data-v="${x[1]}">Imprimir</button><a target="_blank" rel="noopener" href="${h(wa(x[2]))}">WhatsApp</a></div>`).join('')}</section>`
@@ -407,9 +494,10 @@ const V = {
     ${hojas('Hoja para el refri', [['Esta semana', 'semana', textoSemana(semana)]])}`
   },
   dia(f) {
-    const d = D(f); if (soy('Mauricio') && d) { diaMenu = f; plano = 'dia'; return menuM() } if (!d) return '<h1>No hay menú para ese día</h1><a class="b" href="#menu">Ver el menú</a>'
+    const d = D(f); if (soy('Mauricio') && d) { diaMenu = f; plano = 'dia'; return menuM() } if (!d) return '<h1>No hay menú para ese día</h1><a class="b" href="' + (soy('Isi') ? '#semana' : '#menu') + '">' + (soy('Isi') ? 'Ver la semana' : 'Ver el menú') + '</a>'
     const T = tareas(f), pl = (t, x, k, p, s, b, e, alt = '') => `<section class="card plato">${platoDe(x)}<div><div><p class="m">${t}</p><h2>${h(x)}</h2>${e ? `<small class="en">${h(enTxt(e))}</small>` : ''}${alt}<p class="m">${[s, soy('Mauricio') ? '' : macros(k, p)].filter(Boolean).join(' · ')}</p></div>${b}</div></section>`
-    return `<a class="volver" href="#menu">‹ Menú</a><h1>${dow(f)} ${F(f).getDate()} de ${ML[F(f).getMonth()]}</h1>
+    if (/^(inicio|semana)/.test(antes)) deHoy = antes === 'inicio'
+    return `${soy('Isi') ? (deHoy ? '<a class="volver" href="#inicio">‹ Hoy</a>' : '<a class="volver" href="#semana">‹ La semana</a>') : '<a class="volver" href="#menu">‹ Menú</a>'}<h1>${dow(f)} ${F(f).getDate()} de ${ML[F(f).getMonth()]}</h1>
     ${libre(d.cena) ? `<div class="card"><b>Libre. Se come lo que quede en el refri</b></div>${botonOtra(f)}` : pl('Almuerzo', d.almuerzo, d.alm_kcal, d.alm_prot, F(f).getDay() === 0 || d.feriado ? todos(d) : dos(d) ? 'Mauricio' : d.alm_balti ? `Mauricio. Balti lleva su pote de ${d.alm_balti.toLowerCase()}` : 'Mauricio y Balti', botonCambio(f, 'A'), d.ens_alm) + pl('Cena', d.cena, d.cena_kcal, d.cena_prot, quienCena(d), soy('Mauricio') ? '' : `<a class="b" href="#cocina-${f}">${d.cocina ? 'Ver qué se cocina' : 'Ver cómo'}</a>${botonOtra(f)}`, d.ens_cena, altTxt(d))}
     ${T.length ? `<section><h2>Quién hace qué</h2><div class="card lista">${T.map((x) => `<div class="tarea"><b>${h(x.q)}</b><span>${h(x.x)}</span><span>${h(x.h || '')}</span></div>`).join('')}</div></section>` : ''}`
   },
@@ -454,6 +542,9 @@ const V = {
     return `<h1>Inventario</h1>${segm('inv', [['lista', 'Lista del súper'], ['freezer', 'Freezer']], inv)}${inv === 'freezer' ? verFreezer() : verLista()}`
   },
   freezer() { return `<a class="volver" href="#cocina">‹ Cocina</a><h1>Freezer</h1>${verFreezer()}` },
+  ropa() {
+    return `<h1>Ropa</h1>${segm('ropa', [['looks', 'Looks'], ['armar', 'Armar look'], ['prendas', 'Prendas']], parteR)}${{ looks: verLooks, armar: verArmar, prendas: verPrendas }[parteR]()}`
+  },
   fotos() {
     const G = gente(); if (verDe && !G.some((p) => p.id === verDe)) verDe = ''
     const L = S.comidas.filter((c) => !verDe || c.persona === verDe), lib = cocina() ? `${hayVista('recetario') ? '' : `<a href="#recetario" aria-label="Recetas">${ico(NAV.recetario)}</a>`}<a href="#guardado" aria-label="Guardado">${ico(NAV.guardado)}</a>` : ''
@@ -466,7 +557,7 @@ const V = {
   guardado() {
     const L = (S.guardados || []).map((x) => S.comidas.find((c) => c.id === x.comida) || S.viejas?.find((c) => c.id === x.comida)).filter(Boolean)
     return `${hayVista('guardado') ? arriba('Guardado') : '<a class="volver" href="#fotos">‹ Fotos</a><h1>Guardado</h1>'}<p class="m">Solo tú ves lo que guardas.</p>
-    ${L.length ? `<div class="recs">${L.map((c) => `<button class="card rc" data-a="verFoto" data-v="${c.id}">${imagen(c.url, nombreFoto(c))}<span class="et"><b>${h(nombreFoto(c))}</b><small>${h(per(c.persona).nombre)}</small></span></button>`).join('')}</div>` : `<div class="card"><b>Todavía no guardas nada</b><small>En cada foto, toca el marcador que está al lado de Comentar.</small></div>`}`
+    ${L.length ? `<div class="recs">${L.map((c) => `<button class="card rc" data-a="verFoto" data-v="${c.id}">${imagen(c.url, nombreFoto(c))}${varias(c) ? `<i class="cuantas">${c.urls.length} fotos</i>` : ''}<span class="et"><b>${h(nombreFoto(c))}</b><small>${h(per(c.persona).nombre)}</small></span></button>`).join('')}</div>` : `<div class="card"><b>Todavía no guardas nada</b><small>En cada foto, toca el marcador que está al lado de Comentar.</small></div>`}`
   },
   recetario(id) {
     const r = id && recetasTodas().find((x) => x.id === id)
@@ -496,17 +587,19 @@ const V = {
     <button class="edit" style="justify-self:center" data-a="salir">Cambiar de persona</button>`
   },
   habitos() {
-    const si = (p, f, k) => S.habitos.some((x) => x.persona === p && x.fecha === f && x.habito === k)
+    const M = new Set(S.habitos.map((x) => `${x.persona}|${x.fecha}|${x.habito}`)), si = (p, f, k) => M.has(`${p}|${f}|${k}`)
     const [a, z] = rango(), DD = []; for (let f = a; f <= z; f = mas(f, 1)) DD.push(f)
-    const t = modo === 'semana' ? (a === domingo(hoy()) ? 'Esta semana' : `${corta(a).slice(4)} al ${corta(z).slice(4)}`) : `${ML[F(a).getMonth()]} ${F(a).getFullYear()}`.replace(/^./, (c) => c.toUpperCase())
+    const t = modo === 'semana' ? (a === domingo(hoy()) ? 'Esta semana' : `${corta(a).slice(4)} al ${corta(z).slice(4)}`) : modo === 'ano' ? a.slice(0, 4) : `${ML[F(a).getMonth()]} ${F(a).getFullYear()}`.replace(/^./, (c) => c.toUpperCase())
     const cel = (p, f, x) => `<i style="${si(p, f, x[0]) ? 'background:' + x[3] : ''}"></i>`
     return `${arriba('¿Qué hiciste hoy?')}
     ${toggles()}
     <button class="mas" data-a="editaHabito" data-v="">+ Agregar un hábito tuyo</button>
-    ${segm('modo', [['semana', 'Semana'], ['mes', 'Mes']], modo)}
+    ${segm('modo', [['semana', 'Semana'], ['mes', 'Mes'], ['ano', 'Año']], modo)}
+    ${modo === 'ano' ? '<p class="m">Cada cuadrito es un día. Mientras más fuerte el color, más hábitos ese día. Toca un mes para verlo por dentro.</p>' : ''}
     <div class="pag"><button data-a="corre" data-v="-1" aria-label="Anterior">‹</button><h2>${t}</h2><button data-a="corre" data-v="1" aria-label="Siguiente" ${z >= hoy() ? 'disabled' : ''}>›</button></div>
     ${[S.yo, ...gente()].map((p) => { const HAB = habDe(p.id), n = (k) => DD.filter((f) => si(p.id, f, k)).length; const tot = HAB.reduce((s, x) => s + n(x[0]), 0)
       const nom = p.id === S.yo.id ? 'Tú' : p.nombre, tapa = `<div class="quienh">${cara(p.nombre)}<b>${h(nom)}</b><span class="m">${modo === 'semana' ? `${tot} de ${HAB.length * 7}` : plural(tot, 'marca', 'marcas')}</span></div>`, i = (x) => `<span class="ih" style="background:${x[3]};color:${x[4]}" title="${h(x[2])}">${ico(x[5])}</span>`
+      if (modo === 'ano') return delAno(p, HAB, DD, si, tapa, n, i)
       return modo === 'semana' ? `<section class="card">${tapa}<div class="sem7"><i></i>${DD.map((f) => `<b class="${f === hoy() ? 'hoy' : ''}">${'DLMMJVS'[F(f).getDay()]}</b>`).join('')}${HAB.map((x) => `${i(x)}${DD.map((f) => cel(p.id, f, x)).join('')}`).join('')}</div><p class="oculto">${HAB.map((x) => `${h(x[2])}: ${plural(n(x[0]), 'día', 'días')}`).join(', ')}</p></section>`
         : `<section class="card">${tapa}${HAB.map((x) => `<div class="mesh">${i(x)}<span class="tira" aria-hidden="true">${DD.map((f) => cel(p.id, f, x)).join('')}</span><span>${plural(n(x[0]), 'día', 'días')}</span></div>`).join('')}</section>` }).join('')}
     ${rachas()}`
@@ -544,7 +637,7 @@ function menuM() {
 }
 const viajes = () => { const m = {}; S.compras.forEach((c) => { const k = `${c.fecha}|${c.tienda}`; m[k] ??= { k, fecha: c.fecha, tienda: c.tienda, falta: 0 }; if (!c.comprado) m[k].falta++ }); return Object.values(m).filter((x) => x.fecha >= mas(hoy(), -14) && (x.tienda === 'feria' || !soy('Mauricio'))).sort((a, b) => a.k.localeCompare(b.k)) }
 const elegirViaje = (v) => { const t = soy('Mauricio') ? 'feria' : 'super', q = v.filter((x) => x.falta); return (q.find((x) => x.tienda === t && x.fecha >= mas(hoy(), -1)) || q.find((x) => x.fecha >= hoy()) || q[0] || v[v.length - 1])?.k || null }
-const rango = () => { if (modo === 'semana') { const a = domingo(corre); return [a, mas(a, 6)] } const d = F(corre); return [iso(new Date(d.getFullYear(), d.getMonth(), 1)), iso(new Date(d.getFullYear(), d.getMonth() + 1, 0))] }
+const rango = () => { if (modo === 'ano') return [corre.slice(0, 4) + '-01-01', corre.slice(0, 4) + '-12-31']; if (modo === 'semana') { const a = domingo(corre); return [a, mas(a, 6)] } const d = F(corre); return [iso(new Date(d.getFullYear(), d.getMonth(), 1)), iso(new Date(d.getFullYear(), d.getMonth() + 1, 0))] }
 const textoLista = (f, t, L) => `*${t === 'feria' ? 'Feria' : 'Supermercado'} ${corta(f)}*\n` + L.map((c) => { const p = P(c.producto); return `- ${p.nombre}${p.marca ? ` (${p.marca})` : ''}: ${c.cantidad}` }).join('\n')
 const textoSemana = (w) => '*Menú de la semana*\n' + S.dias.filter((d) => domingo(d.fecha) === w).map((d) => `\n*${dow(d.fecha)} ${F(d.fecha).getDate()}*\n` + (libre(d.cena) ? 'Libre' : `Almuerzo: ${d.almuerzo}${d.alm_balti ? ` (Balti, ${d.alm_balti.toLowerCase()})` : ''}${d.ens_alm ? `. ${enTxt(d.ens_alm)}` : ''}\nCena: ${d.cena}${d.cena_alt ? ' o tostadas' : ''}${d.ens_cena ? `. ${enTxt(d.ens_cena)}` : ''} (${quienCocina(d).toLowerCase().replace(/isi|balti/g, (c) => c[0].toUpperCase() + c.slice(1))})`)).join('\n')
 const enCorta = (e) => enTxt(e).replace(' con cebolla', '').replace('tomate cherry', 'cherry')
@@ -569,7 +662,7 @@ const hojaMes = () => { const T = diasMes(semana), W = []; T.forEach((d, i) => (
 const ultima = (id) => S.compras.filter((c) => c.producto === id && c.comprado).map((c) => c.comprado).sort().pop()
 const hace = (f) => { const n = Math.round((F(hoy()) - F(f)) / 864e5); return n <= 0 ? 'hoy' : n === 1 ? 'ayer' : `hace ${n} días` }
 
-const NAV = { guardado: '<path d="M6.500 4h11v16.500L12 16l-5.500 4.500z"/>', recetario: '<path d="M6 3.500h11.500a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H6.500a2 2 0 0 1-2-2V5a1.500 1.500 0 0 1 1.500-1.500zM4.500 18.500a2 2 0 0 1 2-2h12M9 7v2.500a1.500 1.500 0 0 0 3 0V7M10.500 11v2.500M15 7v6.500"/>', ajustes: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.300"/><circle cx="9" cy="17" r="2.300"/>', fotos: '<path d="M4 8.500h3.500L9 6h6l1.500 2.500H20a1 1 0 0 1 1 1V18a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 18V9.500a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.500" r="3.500"/>', inicio: '<path d="M4 11l8-7 8 7v8a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 19zM10 20v-6h4v6"/>', menu: '<rect x="4" y="5" width="16" height="15.500" rx="3"/><path d="M4 10h16M8.500 3v4M15.500 3v4"/>', cocina: '<path d="M5 10h14v7a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3zM2.500 12H5M19 12h2.500M8 7h8M12 7V4.500"/>', compras: '<path d="M4 9.500h16l-1.600 9a2 2 0 0 1-2 1.500H7.600a2 2 0 0 1-2-1.500zM8 9.500L11 4M16 9.500L13 4M10 13v3.500M14 13v3.500"/>', habitos: '<circle cx="12" cy="12" r="8.500"/><path d="M8 12.200l2.800 2.800L16 9.500"/>' }
+const NAV = { ropa: '<path d="M12 9.500V8.300a2.300 2.300 0 1 0-2.300-2.300M12 9.500l8.300 6.300a1.500 1.500 0 0 1-.9 2.700H4.600a1.500 1.500 0 0 1-.9-2.700z"/>', guardado: '<path d="M6.500 4h11v16.500L12 16l-5.500 4.500z"/>', recetario: '<path d="M6 3.500h11.500a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H6.500a2 2 0 0 1-2-2V5a1.500 1.500 0 0 1 1.500-1.500zM4.500 18.500a2 2 0 0 1 2-2h12M9 7v2.500a1.500 1.500 0 0 0 3 0V7M10.500 11v2.500M15 7v6.500"/>', ajustes: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.300"/><circle cx="9" cy="17" r="2.300"/>', fotos: '<path d="M4 8.500h3.500L9 6h6l1.500 2.500H20a1 1 0 0 1 1 1V18a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 18V9.500a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.500" r="3.500"/>', inicio: '<path d="M4 11l8-7 8 7v8a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 19zM10 20v-6h4v6"/>', menu: '<rect x="4" y="5" width="16" height="15.500" rx="3"/><path d="M4 10h16M8.500 3v4M15.500 3v4"/>', cocina: '<path d="M5 10h14v7a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3zM2.500 12H5M19 12h2.500M8 7h8M12 7V4.500"/>', compras: '<path d="M4 9.500h16l-1.600 9a2 2 0 0 1-2 1.500H7.600a2 2 0 0 1-2-1.500zM8 9.500L11 4M16 9.500L13 4M10 13v3.500M14 13v3.500"/>', habitos: '<circle cx="12" cy="12" r="8.500"/><path d="M8 12.200l2.800 2.800L16 9.500"/>' }
 const quieto = matchMedia('(prefers-reduced-motion:reduce)')
 let antes = '', actAntes = '', navDe = ''
 const valores = new Map()
@@ -583,14 +676,15 @@ function pinta() {
   if (!S) return
   if (ultimoHoy !== hoy()) { if (corre === ultimoHoy) corre = hoy(); ultimoHoy = hoy() }
   let v = location.hash.slice(1) || 'fotos'; if (v === 'compras' && soy('Mauricio')) v = 'menu'
-  const [k0, ...res] = v.split('-'), padre = { dia: 'menu', receta: 'cocina', freezer: 'cocina', recetario: 'fotos', guardado: 'fotos', ajustes: 'fotos' }, hay = hayVista, k = Object.hasOwn(V, k0) && (k0 === 'ajustes' || (hay(k0) && k0 !== 'receta') || (['recetario', 'guardado'].includes(k0) && cocina()) || (padre[k0] && !['recetario', 'guardado'].includes(k0) && hay(padre[k0]))) ? k0 : 'fotos', act = hay(k) ? k : padre[k] || k
-  const cx = $('.chips')?.scrollLeft, foco = main.contains(document.activeElement) && document.activeElement.dataset, mismo = antes.split('-')[0] === 'cocina' && k === 'cocina'
-  main.innerHTML = V[k](res.join('-')); tema(S.yo.nombre); main.className = ''
-  const c = $('.chips'); if (c) { if (cx != null && antes === v) c.scrollLeft = cx; else { const s = $('[aria-pressed=true]', c); if (s) c.scrollLeft = s.offsetLeft - 20 } }
+  if (soy('Isi') ? /^menu/.test(v) : v === 'semana') v = soy('Isi') ? 'semana' : 'menu'
+  const [k0, ...res] = v.split('-'), padre = { dia: soy('Isi') ? 'inicio' : 'menu', semana: 'inicio', receta: 'cocina', freezer: 'cocina', recetario: 'fotos', guardado: 'fotos', ajustes: 'fotos' }, hay = hayVista, k = Object.hasOwn(V, k0) && (k0 === 'ajustes' || (hay(k0) && k0 !== 'receta') || (['recetario', 'guardado'].includes(k0) && cocina()) || (padre[k0] && !['recetario', 'guardado'].includes(k0) && hay(padre[k0]))) ? k0 : 'fotos', act = hay(k) ? k : padre[k] || k
+  const cx = $('.chips:not(.modoA)')?.scrollLeft, foco = main.contains(document.activeElement) && document.activeElement.dataset, mismo = antes.split('-')[0] === 'cocina' && k === 'cocina'
+  main.innerHTML = V[k](res.join('-')); tema(S.yo.nombre); main.className = ''; acomoda()
+  const c = $('.chips:not(.modoA)'); if (c) { if (cx != null && antes === v) c.scrollLeft = cx; else { const s = $('[aria-pressed=true]', c); if (s) c.scrollLeft = s.offsetLeft - 20 } }
   if (navDe !== S.yo.nombre) { navDe = S.yo.nombre; $('div', nav).className = 'n' + vistas().length + (cocina() ? ' medio' : ''); $('div', nav).innerHTML = vistas().map((x) => `<a href="#${x[0]}" >${ico(NAV[x[0]])}${x[1]}</a>`).join('') + '<i class="pill" aria-hidden="true"></i>' }
   nav.hidden = false; nav.querySelectorAll('a').forEach((a) => (a.hash === '#' + act ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')))
   { const d = $('div', nav), i = vistas().findIndex((x) => x[0] === act); d.style.setProperty('--i', i); d.style.setProperty('--n', vistas().length); d.classList.toggle('enfotos', act === 'fotos') }
-  if (antes !== v) { void main.offsetWidth; const L = vistas().map((x) => x[0]), hija = (x) => ['dia', 'receta'].includes(x.split('-')[0]) || /^recetario-/.test(x), lado = hija(v) !== hija(antes) ? (hija(v) ? 1 : -1) : Math.sign(L.indexOf(act) - L.indexOf(actAntes)); main.style.setProperty('--dx', `${lado * 26}px`); main.style.setProperty('--dy', lado ? '0px' : '14px'); main.className = mismo ? 'cambia' : 'entra'; if (!mismo) scrollTo(0, 0); if (k === 'fotos' && res[0]) $(`#post-${CSS.escape(res[0])}`)?.scrollIntoView(); if (v === 'menu-feria') $('.feria')?.parentNode.scrollIntoView() }
+  if (antes !== v) { void main.offsetWidth; const L = vistas().map((x) => x[0]), hija = (x) => ['dia', 'receta', 'semana'].includes(x.split('-')[0]) || /^recetario-/.test(x), lado = hija(v) !== hija(antes) ? (hija(v) ? 1 : -1) : Math.sign(L.indexOf(act) - L.indexOf(actAntes)); main.style.setProperty('--dx', `${lado * 26}px`); main.style.setProperty('--dy', lado ? '0px' : '14px'); main.className = mismo ? 'cambia' : 'entra'; if (!mismo) scrollTo(0, 0); if (k === 'fotos' && res[0]) $(`#post-${CSS.escape(res[0])}`)?.scrollIntoView(); if (v === 'menu-feria') $('.feria')?.parentNode.scrollIntoView() }
   else if (foco && foco.b) { const e = $(`[name=${foco.b}]`, main); if (e) { e.focus({ preventScroll: true }); e.setSelectionRange?.(e.value.length, e.value.length) } }
   else if (foco?.a) main.querySelector(`[data-a="${foco.a}"][data-v="${CSS.escape(foco.v ?? '')}"]`)?.focus({ preventScroll: true })
   if (antes !== v || contar) { cuenta(); contar = false }
@@ -607,7 +701,7 @@ function corazones(id) {
 }
 // Doble toque en la foto: me gusta, como en Instagram
 let toque = [0, '']
-document.addEventListener('click', (e) => { const p = e.target.closest?.('.post-i')?.closest('.post'); if (!p) return; const t = Date.now(), id = p.id.slice(5); if (toque[1] === id && t - toque[0] < 330) { toque = [0, '']; meGusta(+id) ? corazones(+id) : A.gusta(id) } else toque = [t, id] })
+document.addEventListener('click', (e) => { const p = e.target.closest?.('.post-i')?.closest('.post'); if (!p || e.target.closest('.pasaC')) return; const t = Date.now(), id = p.id.slice(5); if (toque[1] === id && t - toque[0] < 330) { toque = [0, '']; meGusta(+id) ? corazones(+id) : A.gusta(id) } else toque = [t, id] })
 // Los números del menú y las rachas suben hasta su valor al entrar
 const cuenta = () => { if (quieto.matches) return; main.querySelectorAll('.nums b').forEach((e) => { const n = +e.textContent.replace(/\D/g, ''); if (!n) return; const t0 = performance.now(), p = (t) => { if (!e.isConnected) return; const k = Math.min(1, Math.max(0, (t - t0) / 650)); e.textContent = mil(Math.round(n * (1 - (1 - k) ** 3))); if (k < 1) requestAnimationFrame(p) }; requestAnimationFrame(p) }) }
 // Al llegar a una meta: la llama crece y se cuentan los días
@@ -646,6 +740,18 @@ const b0 = (k) => { const m = /^(\d{4}-\d\d-\d\d)\|c\|(.+)$/.exec(k); if (m) ret
 const ponPorc = (k, base, n) => { if (!(n > 0)) return false; n = Math.min(base * 10, n); n = base >= 100 ? Math.round(n) : Math.max(0.25, Math.round(n * 4) / 4); A.porc(`${n}~${base}~${k}`); return true }
 const poner = (id, cant) => { const [fv, tienda] = (viaje || `${hoy()}|super`).split('|'), fecha = $('[name=para]', dlg)?.value || fv; viaje = `${fecha}|${tienda}`; dlg.close(); const ult = S.compras.filter((c) => c.producto === id).pop(); return guardar(null, async () => { S.compras.push(await datos.agrega('compras', { producto: id, fecha, tienda, cantidad: cant ?? ult?.cantidad ?? '1' })); pinta() }, 'Agregado a la lista') }
 
+// Fotos elegidas antes de compartir, en el orden en que se van a ver
+const MAXF = 10; let nuevas = []
+const TEMAS = { dia: ['Mi día', '¿En qué andas?', 'Ej: por fin viernes'], deporte: ['Deporte', '¿Qué entrenaste?', 'Ej: 5 km corriendo'], comida: ['Comida', '¿Qué comiste o cocinaste?', 'Ej: pan amasado'], paseo: ['Un paseo', '¿Dónde estás?', 'Ej: caminata al cerro'], logro: ['Un logro', '¿Qué lograste?', 'Ej: terminé el curso'], familia: ['Con alguien', '¿Con quién estás?', 'Ej: once con la abuela'] }
+function pintaN() {
+  const n = nuevas.length; $('#nuevas').innerHTML = nuevas.map((x, i) => `<figure><button type="button" data-a="primeraN" data-v="${i}" aria-label="Foto ${i + 1}${i ? ', tocar para ponerla primera' : ', va primera'}"><img src="${x.u}" alt=""><b>${i + 1}</b></button><button type="button" class="sacaN" data-a="quitaN" data-v="${i}" aria-label="Quitar la foto ${i + 1}">×</button></figure>`).join('')
+  const s = $('.sacar', dlg); s.classList.toggle('chico', n > 0); s.hidden = n >= MAXF; $('span', s).textContent = n ? 'Agregar más fotos' : 'Toca para sacar o elegir fotos'
+  $('#ayudaN').textContent = n > 1 ? 'Toca una foto para ponerla primera.' : `Puedes elegir hasta ${MAXF} y quedan en una sola publicación.`; $('.err', dlg)?.remove()
+}
+const sumaN = (F_) => { const T = [...F_].filter((a) => !nuevas.some((x) => x.a.name === a.name && x.a.size === a.size && x.a.lastModified === a.lastModified)); nuevas.push(...T.slice(0, MAXF - nuevas.length).map((a) => ({ a, u: URL.createObjectURL(a) }))); const sobran = nuevas.length === MAXF && T.length > MAXF; pintaN(); if (sobran) $('#ayudaN').textContent = `Quedaron las primeras ${MAXF}. Toca una foto para ponerla primera.` }
+
+nav.addEventListener('click', (e) => { const a = e.target.closest('a'); if (a?.hash === '#fotos' && S && !dlg.open && /^(fotos(-|$)|$)/.test(location.hash.slice(1))) { e.preventDefault(); A.nuevaFoto() } })
+
 const A = {
   semana: (v) => { semana = v; pinta() }, plano: (v) => { plano = v; contar = true; pinta(); main.className = 'cambia' }, parte: (v) => { parte = v; pinta() },
   hecho: (k) => { const x = { clave: k, fecha: k.split('|')[0], por: S.yo.nombre }, on = !hecho(k); tocado = k; const p = guardar(() => (S.hechos = on ? [...S.hechos, x] : S.hechos.filter((y) => y.clave !== k)), () => datos.hecho(x, on)); if (on) celebra(k); return p },
@@ -653,6 +759,18 @@ const A = {
   termine: (k) => { const on = !hecho(k), f = k.split('|')[0]; A.hecho(k); if (!on) return; const d = D(f), t = R(d.receta).tandas.find((x) => x.id === k.split('|')[2]), L = mias(d, t.q || d.cocina), s = L.find((x) => !hecho(`${f}|c|${x.id}`)); if (t.cg && S.congelados?.some((x) => x.id === t.cg)) setTimeout(() => A.verC(t.cg), quieto.matches ? 0 : 900); avisar(s ? `Listo. Sigue: ${s.n}` : 'Terminaste de cocinar'); setTimeout(() => { if (!t.cg && location.hash.startsWith(`#receta-${f}-${t.id}`)) location.hash = s ? `receta-${f}-${s.id}` : `cocina-${f}` }, quieto.matches ? 0 : 750) },
   viaje: (v) => { viaje = v; pinta() },
   inv: (v) => { inv = v; if (location.hash !== '#compras') { history.replaceState(null, '', '#compras'); antes = 'compras' } pinta(); main.className = 'cambia' },
+  modoA: (v) => { modoA = v; pinta(); main.className = 'cambia' }, irR: (v) => irRiel(v[0], +v.slice(1)),
+  pasaR: (v) => irRiel(v[0], Math.min(RIEL[v[0]].length - 1, Math.max(0, enRiel(v[0]) + +v.slice(1)))), sumaR: () => { modoA = 'elegir'; if ([...PAR[0], ...PAR[1]].includes(catR)) catR = 'zapatos'; pinta(); main.className = 'cambia'; scrollTo(0, 0) },
+  ropa: (v) => { parteR = v; pinta(); main.className = 'cambia' }, catR: (v) => { catR = v; pinta() }, vaciaL: () => { puesto = []; pinta() },
+  ponR: (v) => { const fuera = tapa(ROPA.P[v].k); puesto = puesto.includes(v) ? puesto.filter((x) => x !== v) : [...puesto.filter((x) => !fuera.includes(ROPA.P[x].k)), v]; tocado = v; pinta() },
+  guardaL: () => { const L = [...puesto]; if (L.length < 2) return; guardar(null, async () => { const x = await datos.agrega('looks', { prendas: L }); if (!S.looks.some((y) => y.id === x.id)) S.looks.push(x); puesto = []; parteR = 'looks'; filtroL = 'todos'; pinta(); scrollTo(0, 0) }, 'Look guardado') },
+  filtroL: (v) => { filtroL = v; pinta(); main.className = 'cambia' }, verL: (v) => { if (!dlg.open || !$('#looksP')) deP = ''; fichaL(v) }, verP: (v) => { const [id, k] = v.split('|'); verPrenda(id, k) }, pasaP: (v) => irP(cualP($('#looksP .rielP')) + +v),
+  usoL: async (v) => { const u = usosDe(v).find((x) => x.fecha === hoy()), era = dlg.open; tocado = v
+    if (u) { if (!u.id) return; await guardar(() => (S.looks_usados = S.looks_usados.filter((x) => x !== u)), () => datos.borra('looks_usados', u.id), 'Quitado') } else await guardar(() => S.looks_usados.push({ id: 0, look: v, fecha: hoy() }), () => anotaUso(v, hoy()), era ? 'Anotado hoy' : 'Anotado hoy. Toca el look para ver las fechas')
+    if (era && dlg.open) { if ($('#looksP')) pintaP(); else fichaL(v) } },
+  quitaU: async (v) => { const [id, k] = v.split('|'); await guardar(() => (S.looks_usados = S.looks_usados.filter((x) => x.id != id)), () => datos.borra('looks_usados', +id), 'Fecha quitada'); if (dlg.open) fichaL(k) },
+  borraLook: (v) => abrir('¿Borrar este look?', `<p>Se borra solo el look que armaste. Las prendas se quedan.</p><div class="fila"><button class="b s" data-a="cerrar">No</button><button class="b" data-a="siBorraLook" data-v="${v}">Borrar</button></div>`),
+  siBorraLook: (v) => { const U = usosDe(`m${v}`).filter((x) => x.id); dlg.close(); guardar(() => { S.looks = S.looks.filter((x) => x.id != v); S.looks_usados = S.looks_usados.filter((x) => x.look !== `m${v}`) }, async () => { for (const u of U) await datos.borra('looks_usados', u.id); await datos.borra('looks', +v) }, 'Look borrado') },
   sumar: (v) => { anota = ''; guardar(null, async () => { S.lista.push(await datos.agrega('lista', { nombre: v, cantidad: '' })); pinta() }, 'Agregado a la lista') },
   compre: (v) => { const x = S.lista.find((y) => y.id == v), n = { comprado: x.comprado ? null : hoy() }; tocado = v; guardar(() => Object.assign(x, n), () => datos.cambia('lista', x.id, n)) },
   editaL: (v) => { const x = S.lista.find((y) => y.id == v); abrir('Editar', `<form data-f="editaL" data-v="${v}" style="display:grid;gap:14px">${campo('nombre', 'Producto', x.nombre, 'maxlength="80" required autocomplete="off"')}${campo('cantidad', 'Cuánto', x.cantidad, 'maxlength="60" autocomplete="off" placeholder="Ej: 2 bolsas"')}<button class="b">Guardar</button><button type="button" class="b r" data-a="borraL" data-v="${v}">Borrar de la lista</button></form>`) },
@@ -688,7 +806,8 @@ const A = {
   tm: (v) => { tm = !!v; pinta() },
   quien: async (v) => { if (datos.demo && v) { datos.persona(v); location.hash = 'fotos'; verDe = ''; await inicio() } else entrar(v) },
   cerrar: () => dlg.close(), salir: async () => { await datos.salir().catch(() => {}); S = null; antes = ''; try { localStorage.removeItem('quien') } catch {} entrar() },
-  modo: (v) => { modo = v; corre = hoy(); cargar() }, corre: (v) => { const d = F(corre); if (modo === 'semana') corre = mas(corre, 7 * v); else corre = iso(new Date(d.getFullYear(), d.getMonth() + +v, 1)); if (corre > hoy()) corre = hoy(); cargar().catch(() => avisar('Sin conexión')) },
+  irMes: (v) => { modo = 'mes'; corre = v; cargar().then(() => scrollTo(0, 0)).catch(() => avisar('Sin conexión')) },
+  modo: (v) => { modo = v; corre = hoy(); cargar() }, corre: (v) => { const d = F(corre); if (modo === 'semana') corre = mas(corre, 7 * v); else if (modo === 'ano') corre = `${+corre.slice(0, 4) + +v}-01-01`; else corre = iso(new Date(d.getFullYear(), d.getMonth() + +v, 1)); if (corre > hoy()) corre = hoy(); cargar().catch(() => avisar('Sin conexión')) },
   habito: (k) => { const x = { persona: S.yo.id, fecha: hoy(), habito: k }, i = S.habitos.findIndex((y) => y.persona === x.persona && y.fecha === x.fecha && y.habito === k), on = i < 0; tocado = k; const antes_ = racha(k).n; if (on && METAS.includes(antes_ + 1)) setTimeout(() => logro(k, antes_ + 1), 450); else if (on && habDe(S.yo.id).every((y) => y[0] === k || S.habitos.some((z) => z.persona === x.persona && z.fecha === x.fecha && z.habito === y[0]))) fiesta(innerWidth / 2, innerHeight * 0.45, 30); guardar(() => (on ? S.habitos.push(x) : S.habitos.splice(i, 1)), () => datos.habito(x, on)) },
   comprar: (v) => { const c = S.compras.find((x) => x.id == v), n = c.comprado ? { comprado: null, por: null } : { comprado: hoy(), por: S.yo.nombre }; tocado = v; guardar(() => Object.assign(c, n), () => datos.cambia('compras', c.id, n)) },
   cambiar: (v) => {
@@ -724,11 +843,14 @@ const A = {
   },
   borraReceta: (v) => abrir('¿Borrar esta receta?', `<p>Se borra para todos.</p><div class="fila"><button class="b s" data-a="cerrar">No</button><button class="b" data-a="siBorraReceta" data-v="${v}">Borrar</button></div>`),
   siBorraReceta: (v) => { const r = S.recetario.find((x) => x.id == v); dlg.close(); location.hash = 'recetario'; guardar(() => (S.recetario = S.recetario.filter((x) => x.id != v)), () => datos.borraReceta(r), 'Receta borrada') },
-  nuevaFoto: () => abrir('Subir una foto', `<form data-f="comida" style="display:grid;gap:14px"><label class="sacar"><span id="previa">Toca para sacar o elegir una foto</span><input type="file" name="foto" accept="image/*" required></label>${campo('plato', '¿Qué es?', '', 'maxlength="80" placeholder="Ej: pan amasado" autocomplete="off"')}${soy('Paula', 'Mauricio') ? `<p class="quienve">${ico('<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/>')}<span><b>La van a ver todos menos ${soy('Paula') ? 'Mauricio' : 'Paula'}</b>A Isi, Balti y Cote les llega un aviso.</span></p>` : '<p class="m">La ven todos, y les llega un aviso.</p>'}<button class="b">Compartir</button></form>`),
+  temaF: (v, b) => { const t = TEMAS[v]; $('.temas', dlg).querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b)); b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: quieto.matches ? 'auto' : 'smooth' }); $('#pregunta').textContent = t[1]; $('[name=plato]', dlg).placeholder = t[2] },
+  pasaC: (v) => { const [id, d] = v.split('|'), e = $(`#post-${id} .riel`); e.scrollTo({ left: (Math.round(e.scrollLeft / e.clientWidth) + +d) * e.clientWidth, behavior: quieto.matches ? 'instant' : 'smooth' }) },
+  quitaN: (v) => { URL.revokeObjectURL(nuevas.splice(+v, 1)[0].u); pintaN() }, primeraN: (v) => { nuevas.unshift(...nuevas.splice(+v, 1)); pintaN() },
+  nuevaFoto: () => { nuevas.forEach((x) => URL.revokeObjectURL(x.u)); nuevas = []; abrir('¿Qué quieres compartir?', `<form data-f="comida" class="publica"><p class="m">Tu día, un entrenamiento, algo rico, un paseo. Lo que tú quieras.</p><div id="nuevas"></div><label class="sacar"><span>Toca para sacar o elegir fotos</span><input type="file" name="fotos" accept="image/*" multiple></label><p class="m" id="ayudaN">Puedes elegir hasta ${MAXF} y quedan en una sola publicación.</p><div class="chips temas">${Object.entries(TEMAS).map(([k, t]) => `<button type="button" data-a="temaF" data-v="${k}" aria-pressed="${k === 'dia'}"><b>${t[0]}</b></button>`).join('')}</div><label><span id="pregunta">${TEMAS.dia[1]}</span><textarea name="plato" rows="3" maxlength="300" placeholder="${TEMAS.dia[2]}"></textarea></label>${soy('Paula', 'Mauricio') ? `<p class="quienve">${ico('<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/>')}<span><b>La van a ver todos menos ${soy('Paula') ? 'Mauricio' : 'Paula'}</b>A Isi, Balti y Cote les llega un aviso.</span></p>` : '<p class="m">La ven todos, y les llega un aviso.</p>'}<button class="b">Compartir</button></form>`) },
   comentar: (v) => { const c = S.comidas.find((x) => x.id == v); if (!c) return; abrir(h(nombreFoto(c)), `<div class="cms">${comentariosDe(c.id).map(coment).join('') || '<p class="m">Todavía no hay comentarios.</p>'}</div><form data-f="comentario" data-v="${c.id}" style="display:grid;gap:14px">${campo('texto', 'Tu comentario', '', 'maxlength="300" required autocomplete="off"')}<button class="b">Comentar</button></form>`) },
-  editaFoto: (v) => { const c = S.comidas.find((x) => x.id == v); if (c) abrir('Editar foto', `<form data-f="editaFoto" data-v="${v}" style="display:grid;gap:14px">${imagen(c.url, nombreFoto(c), 'chica')}${campo('plato', '¿Qué es?', c.plato, 'maxlength="80" autocomplete="off"')}<button class="b">Guardar</button><button type="button" class="b r" data-a="borraFoto" data-v="${v}">Borrar foto</button></form>`) },
+  editaFoto: (v) => { const c = S.comidas.find((x) => x.id == v); if (c) abrir(varias(c) ? 'Editar publicación' : 'Editar foto', `<form data-f="editaFoto" data-v="${v}" style="display:grid;gap:14px">${imagen(c.url, nombreFoto(c), 'chica')}<label>Texto<textarea name="plato" rows="2" maxlength="300">${h(c.plato)}</textarea></label><button class="b">Guardar</button><button type="button" class="b r" data-a="borraFoto" data-v="${v}">${varias(c) ? 'Borrar publicación' : 'Borrar foto'}</button></form>`) },
   leido: async (v, b) => { const c = b?.closest('.sabias'); if (c?.classList.contains('sale')) return; if (c && !quieto.matches) { c.style.height = c.offsetHeight + 'px'; void c.offsetHeight; c.classList.add('sale'); await new Promise((r) => setTimeout(r, 380)) } const n = (S.sabias?.leidos || 0) + 1, x = { leidos: n, ultimo: new Date().toISOString() }; tocaSabias = false; guardar(() => (S.sabias = x), () => datos.sabias(x)) },
-  borraFoto: (v) => abrir('¿Borrar esta foto?', `<p>Se borra para todos, con sus comentarios.</p><div class="fila"><button class="b s" data-a="cerrar">No</button><button class="b" data-a="siBorraFoto" data-v="${v}">Borrar</button></div>`),
+  borraFoto: (v) => abrir(varias(S.comidas.find((x) => x.id == v) || {}) ? `¿Borrar esta publicación?` : '¿Borrar esta foto?', `<p>${varias(S.comidas.find((x) => x.id == v) || {}) ? `Se borran sus ${S.comidas.find((x) => x.id == v).urls.length} fotos para todos, con los comentarios.` : 'Se borra para todos, con sus comentarios.'}</p><div class="fila"><button class="b s" data-a="cerrar">No</button><button class="b" data-a="siBorraFoto" data-v="${v}">Borrar</button></div>`),
   siBorraFoto: (v) => { const c = S.comidas.find((x) => x.id == v); dlg.close(); guardar(() => (S.comidas = S.comidas.filter((x) => x.id != v)), () => datos.borraComida(c), 'Foto borrada') },
   borraComentario: (v) => { if (dlg.open) dlg.close(); guardar(() => (S.comentarios = S.comentarios.filter((x) => x.id != v)), () => datos.borra('comentarios', +v), 'Comentario borrado') },
   imprimir: (v) => { $('.hoja').innerHTML = v === 'mes' ? hojaMes() : hojaSemana(semana); datos.demo ? avisar('En la web real se abre la impresora') : print() },
@@ -748,6 +870,7 @@ const A = {
 // Papelitos cuando se completa todo lo del día
 function celebra(k) { const [f, t, id] = k.split('|'), d = D(f); if (!d) return; if (t === 'c') { const x = R(d.receta).tandas.find((y) => y.id === id), q = x.q || d.cocina; if (d.cocina && listas(d, q) < mias(d, q).length) return } else if (tareas(f).some((x) => x.q === S.yo.nombre && (x.coc ? !x.fin : !hecho(x.k)))) return; fiesta(innerWidth / 2, innerHeight * 0.4, 30) }
 const FORM = {
+  otroDia: async (f, v) => { const d = f.fecha.value; if (!d || d > hoy()) throw new Error('fecha'); if (usosDe(v).some((x) => x.fecha === d)) return 'Ese día ya estaba anotado'; await anotaUso(v, d); return `Anotado el ${fechaU(d)}` },
   anota: async (f) => { const n = f.anota.value.trim(); if (!n) throw new Error('vacío'); const ya = enLista(n); if (ya) { anota = ''; return 'Ya estaba en tu lista' } anota = ''; const x = await datos.agrega('lista', { nombre: n.replace(/^./, (c) => c.toUpperCase()), cantidad: '' }); if (!S.lista.some((y) => y.id === x.id)) S.lista.push(x); return 'Agregado a la lista' },
   editaL: async (f, v) => { const n = { nombre: f.nombre.value.trim(), cantidad: f.cantidad.value.trim() }; if (!n.nombre) throw new Error('vacío'); await datos.cambia('lista', +v, n); Object.assign(S.lista.find((x) => x.id == v), n) },
   ingL: async (f) => { const n = f.nombre.value, c = f.cantidad.value.trim(), ya = enLista(n); if (ya) { await datos.cambia('lista', ya.id, { cantidad: c }); ya.cantidad = c } else { const x = await datos.agrega('lista', { nombre: n.slice(0, 80), cantidad: c }); if (!S.lista.some((y) => y.id === x.id)) S.lista.push(x) } return ya ? 'Cantidad cambiada' : `${n} quedó en tu lista` },
@@ -764,7 +887,9 @@ const FORM = {
     location.hash = 'recetario-u' + x.id
   },
   habitoPropio: async (f, v) => { const n = { nombre: f.nombre.value.trim(), icono: f.icono.value }; if (!n.nombre) throw new Error('vacío'); if (v) { await datos.cambia('habitos_propios', +v, n); Object.assign(S.habitos_propios.find((x) => x.id == v), n) } else { const x = await datos.agrega('habitos_propios', n); if (!S.habitos_propios.some((y) => y.id === x.id)) S.habitos_propios.push(x) } },
-  comida: async (f) => { const c = await datos.subeComida(await achicar(f.foto.files[0], 1080, 0.76), f.plato.value.trim()); if (!S.comidas.some((x) => x.id === c.id)) S.comidas.unshift(c); location.hash = 'fotos' },
+  comida: async (f) => { if (!nuevas.length) throw new Error('sin foto'); const b = $('.b', f), B = [], n = nuevas.length; f.inert = true
+    let c; try { b.textContent = 'Preparando'; for (const x of nuevas) B.push(await achicar(x.a, 1080, 0.76)); c = await datos.subeComida(B, f.plato.value.trim(), (i) => (b.textContent = n > 1 ? `Subiendo ${i} de ${n}` : 'Subiendo')) } finally { f.inert = false; b.textContent = 'Compartir' }
+    nuevas.forEach((x) => URL.revokeObjectURL(x.u)); nuevas = []; if (!S.comidas.some((x) => x.id === c.id)) S.comidas.unshift(c); location.hash = 'fotos' },
   editaFoto: async (f, v) => { const n = { plato: f.plato.value.trim() }; await datos.cambia('comidas', +v, n); for (const c of [...S.comidas, ...(S.viejas || [])]) if (c.id == v) Object.assign(c, n) },
   comentario: async (f, v) => { const c = await datos.agrega('comentarios', { comida: +v, texto: f.texto.value.trim() }); if (!S.comentarios.some((x) => x.id === c.id)) S.comentarios.push(c) },
   editar: async (f, v) => { const c = S.compras.find((x) => x.id == v), p = P(c.producto), n = { cantidad: f.cantidad.value.trim(), nota: f.nota.value.trim() }, m = { marca: f.marca.value.trim() }; await foto(f, m); await datos.cambia('productos', p.id, m); await datos.cambia('compras', c.id, n); Object.assign(p, m); Object.assign(c, n); await urls(m, p) },
@@ -783,7 +908,7 @@ document.addEventListener('input', (e) => {
   mueveC(e)
   if (e.target.name === 'buscaR') { buscaR = e.target.value; $('#recs').innerHTML = tarjetas() }
 })
-document.addEventListener('change', (e) => { const a = e.target.name === 'foto' && $('#previa') && e.target.files[0]; if (a) { const u = URL.createObjectURL(a), i = new Image(); i.alt = 'Tu foto'; i.onload = () => URL.revokeObjectURL(u); i.src = u; $('#previa').replaceChildren(i) } })
+document.addEventListener('change', (e) => { if (e.target.name === 'fotos') { sumaN(e.target.files); e.target.value = ''; return } const a = e.target.name === 'foto' && $('#previa') && e.target.files[0]; if (a) { const u = URL.createObjectURL(a), i = new Image(); i.alt = 'Tu foto'; i.onload = () => URL.revokeObjectURL(u); i.src = u; $('#previa').replaceChildren(i) } })
 document.addEventListener('submit', async (e) => {
   e.preventDefault(); const f = e.target, b = $('.b', f); b.disabled = true
   if (f.dataset.f === 'entrar') { try { await datos.entrar(f.usuario.value, f.clave.value); try { localStorage.quien = f.usuario.value } catch {} history.replaceState(null, '', '#fotos'); antes = ''; await inicio() } catch (x) { console.error(x); $('.err').textContent = x.message === 'casa' ? 'Esta persona no está en la lista de la casa.' : /fetch|network/i.test(x.message) ? 'Sin conexión. Prueba de nuevo.' : /rate|429/i.test(x.message + x.status) ? 'Muchos intentos. Espera unos minutos.' : 'Esa no es tu clave. Prueba de nuevo.' } b.disabled = false; return }

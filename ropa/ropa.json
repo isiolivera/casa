@@ -1,0 +1,2493 @@
+{
+ "prendas": [
+  {
+   "id": "POL-01",
+   "nombre": "Polo tejido manga larga",
+   "color": "Celeste con rayas ciruela y blancas",
+   "categoria": "poleras",
+   "imagen": "prendas/POL-01.webp",
+   "alto_cm": 60
+  },
+  {
+   "id": "POL-03",
+   "nombre": "Polera manga corta ancha",
+   "color": "Franjas café muy oscuro con líneas blancas finas",
+   "categoria": "poleras",
+   "imagen": "prendas/POL-03.webp",
+   "alto_cm": 68
+  },
+  {
+   "id": "POL-04",
+   "nombre": "Polera básica cuello redondo",
+   "color": "Blanco",
+   "categoria": "poleras",
+   "imagen": "prendas/POL-04.webp",
+   "alto_cm": 60
+  },
+  {
+   "id": "POL-05",
+   "nombre": "Polera básica cuello redondo",
+   "color": "Negro",
+   "categoria": "poleras",
+   "imagen": "prendas/POL-05.webp",
+   "alto_cm": 60
+  },
+  {
+   "id": "POL-06",
+   "nombre": "Polera básica cuello redondo",
+   "color": "Crema",
+   "categoria": "poleras",
+   "imagen": "prendas/POL-06.webp",
+   "alto_cm": 60
+  },
+  {
+   "id": "POL-10",
+   "nombre": "Top con volantes en los hombros",
+   "color": "Rojo",
+   "categoria": "poleras",
+   "imagen": "prendas/POL-10.webp",
+   "alto_cm": 55
+  },
+  {
+   "id": "POL-11",
+   "nombre": "Top con volantes en los hombros",
+   "color": "Café chocolate",
+   "categoria": "poleras",
+   "imagen": "prendas/POL-11.webp",
+   "alto_cm": 50
+  },
+  {
+   "id": "POL-12",
+   "nombre": "Top halter de cuello alto, hombros descubiertos",
+   "color": "Ciruela",
+   "categoria": "poleras",
+   "imagen": "prendas/POL-12.webp",
+   "alto_cm": 60
+  },
+  {
+   "id": "POL-15",
+   "nombre": "Top sin mangas drapeado a un lado, escote bote",
+   "color": "Café oscuro",
+   "categoria": "poleras",
+   "imagen": "prendas/POL-15.webp",
+   "alto_cm": 58
+  },
+  {
+   "id": "POL-02",
+   "nombre": "Blusa sin mangas, cuello alto con vuelo y botones claros",
+   "color": "Café chocolate",
+   "categoria": "blusas",
+   "imagen": "prendas/POL-02.webp",
+   "alto_cm": 54
+  },
+  {
+   "id": "POL-07",
+   "nombre": "Blusa sin mangas con capas de vuelos",
+   "color": "Café oscuro",
+   "categoria": "blusas",
+   "imagen": "prendas/POL-07.webp",
+   "alto_cm": 66
+  },
+  {
+   "id": "POL-08",
+   "nombre": "Blusa sin mangas con vuelo en hombros y peplum",
+   "color": "Blanco",
+   "categoria": "blusas",
+   "imagen": "prendas/POL-08.webp",
+   "alto_cm": 54
+  },
+  {
+   "id": "POL-09",
+   "nombre": "Blusa con cuello ancho de vuelo y manga mínima",
+   "color": "Blanco",
+   "categoria": "blusas",
+   "imagen": "prendas/POL-09.webp",
+   "alto_cm": 54
+  },
+  {
+   "id": "POL-13",
+   "nombre": "Blusa manga larga arremangable, cuello con vuelo",
+   "color": "Blanco",
+   "categoria": "blusas",
+   "imagen": "prendas/POL-13.webp",
+   "alto_cm": 66
+  },
+  {
+   "id": "POL-14",
+   "nombre": "Blusa sin mangas con vuelo en hombros y peplum",
+   "color": "Celeste",
+   "categoria": "blusas",
+   "imagen": "prendas/POL-14.webp",
+   "alto_cm": 53
+  },
+  {
+   "id": "POL-16",
+   "nombre": "Blusa sin mangas fruncida, con 3 lazos y peplum",
+   "color": "Café con rayas verticales blancas y azuladas",
+   "categoria": "blusas",
+   "imagen": "prendas/POL-16.webp",
+   "alto_cm": 58
+  },
+  {
+   "id": "PAN-01",
+   "nombre": "Pantalón de vestir con pliegue",
+   "color": "Crema",
+   "categoria": "pantalones",
+   "imagen": "prendas/PAN-01.webp",
+   "alto_cm": 106
+  },
+  {
+   "id": "PAN-02",
+   "nombre": "Pantalón de vestir con pliegue",
+   "color": "Café muy oscuro",
+   "categoria": "pantalones",
+   "imagen": "prendas/PAN-02.webp",
+   "alto_cm": 106
+  },
+  {
+   "id": "PAN-03",
+   "nombre": "Pantalón de vestir con pliegue",
+   "color": "Negro",
+   "categoria": "pantalones",
+   "imagen": "prendas/PAN-03.webp",
+   "alto_cm": 106
+  },
+  {
+   "id": "PAN-07",
+   "nombre": "Pantalón con cintura elástica",
+   "color": "Blanco",
+   "categoria": "pantalones",
+   "imagen": "prendas/PAN-07.webp",
+   "alto_cm": 88
+  },
+  {
+   "id": "PAN-08",
+   "nombre": "Pantalón con botón oscuro y pasadores",
+   "color": "Beige claro",
+   "categoria": "pantalones",
+   "imagen": "prendas/PAN-08.webp",
+   "alto_cm": 106
+  },
+  {
+   "id": "PAN-09",
+   "nombre": "Pantalón culotte",
+   "color": "Negro",
+   "categoria": "pantalones",
+   "imagen": "prendas/PAN-09.webp",
+   "alto_cm": 89
+  },
+  {
+   "id": "PAN-10",
+   "nombre": "Pantalón de vestir con pinzas y pliegue",
+   "color": "Café oscuro",
+   "categoria": "pantalones",
+   "imagen": "prendas/PAN-10.webp",
+   "alto_cm": 103
+  },
+  {
+   "id": "PAN-04",
+   "nombre": "Jeans",
+   "color": "Azul medio a oscuro, desgastado",
+   "categoria": "jeans",
+   "imagen": "prendas/PAN-04.webp",
+   "alto_cm": 102
+  },
+  {
+   "id": "PAN-05",
+   "nombre": "Jeans",
+   "color": "Negro lavado",
+   "categoria": "jeans",
+   "imagen": "prendas/PAN-05.webp",
+   "alto_cm": 96
+  },
+  {
+   "id": "PAN-06",
+   "nombre": "Jeans, basta gastada",
+   "color": "Azul medio, desgastado",
+   "categoria": "jeans",
+   "imagen": "prendas/PAN-06.webp",
+   "alto_cm": 95
+  },
+  {
+   "id": "CHA-01",
+   "nombre": "Blazer corto, sin botones a la vista",
+   "color": "Negro",
+   "categoria": "chaquetas",
+   "imagen": "prendas/CHA-01.webp",
+   "alto_cm": 64
+  },
+  {
+   "id": "CHA-09",
+   "nombre": "Chaqueta con cuello camisero",
+   "color": "Café medio",
+   "categoria": "chaquetas",
+   "imagen": "prendas/CHA-09.webp",
+   "alto_cm": 60
+  },
+  {
+   "id": "CHA-02",
+   "nombre": "Suéter con cuello y medio cierre",
+   "color": "Café chocolate",
+   "categoria": "sueteres-y-chalecos",
+   "imagen": "prendas/CHA-02.webp",
+   "alto_cm": 64
+  },
+  {
+   "id": "CHA-03",
+   "nombre": "Suéter cuello redondo",
+   "color": "Crema",
+   "categoria": "sueteres-y-chalecos",
+   "imagen": "prendas/CHA-03.webp",
+   "alto_cm": 62
+  },
+  {
+   "id": "CHA-04",
+   "nombre": "Suéter cuello redondo",
+   "color": "Gris jaspeado",
+   "categoria": "sueteres-y-chalecos",
+   "imagen": "prendas/CHA-04.webp",
+   "alto_cm": 60
+  },
+  {
+   "id": "CHA-05",
+   "nombre": "Chaleco abierto adelante, con bolsillos",
+   "color": "Café muy oscuro",
+   "categoria": "sueteres-y-chalecos",
+   "imagen": "prendas/CHA-05.webp",
+   "alto_cm": 54
+  },
+  {
+   "id": "CHA-06",
+   "nombre": "Chaleco tejido cuello en V",
+   "color": "Gris claro jaspeado",
+   "categoria": "sueteres-y-chalecos",
+   "imagen": "prendas/CHA-06.webp",
+   "alto_cm": 60
+  },
+  {
+   "id": "CHA-07",
+   "nombre": "Cárdigan abotonado cuello redondo",
+   "color": "Café muy oscuro",
+   "categoria": "sueteres-y-chalecos",
+   "imagen": "prendas/CHA-07.webp",
+   "alto_cm": 66
+  },
+  {
+   "id": "CHA-08",
+   "nombre": "Suéter de cuello alto con botones metálicos",
+   "color": "Verde oliva oscuro",
+   "categoria": "sueteres-y-chalecos",
+   "imagen": "prendas/CHA-08.webp",
+   "alto_cm": 66
+  },
+  {
+   "id": "ZAP-01",
+   "nombre": "Mocasines",
+   "color": "Negro",
+   "categoria": "zapatos",
+   "imagen": "prendas/ZAP-01.webp",
+   "alto_cm": 19
+  },
+  {
+   "id": "ZAP-04",
+   "nombre": "Mocasines",
+   "color": "Café topo, suela negra",
+   "categoria": "zapatos",
+   "imagen": "prendas/ZAP-04.webp",
+   "alto_cm": 18
+  },
+  {
+   "id": "ZAP-02",
+   "nombre": "Zapatillas Puma Palermo",
+   "color": "Ciruela oscuro y blanco, franja con manchas café, suela caramelo",
+   "categoria": "zapatillas",
+   "imagen": "prendas/ZAP-02.webp",
+   "alto_cm": 14.5
+  },
+  {
+   "id": "ZAP-03",
+   "nombre": "Zapatillas Puma Palermo",
+   "color": "Negro con franja y cordones crema, suela café",
+   "categoria": "zapatillas",
+   "imagen": "prendas/ZAP-03.webp",
+   "alto_cm": 14.5
+  },
+  {
+   "id": "ACC-01",
+   "nombre": "Bolso tote grande",
+   "color": "Café muy oscuro",
+   "categoria": "bolsos",
+   "imagen": "prendas/ACC-01.webp",
+   "alto_cm": 45
+  },
+  {
+   "id": "ACC-03",
+   "nombre": "Bolso de hombro tipo hobo",
+   "color": "Café muy oscuro",
+   "categoria": "bolsos",
+   "imagen": "prendas/ACC-03.webp",
+   "alto_cm": 50
+  },
+  {
+   "id": "ACC-02",
+   "nombre": "Pañoleta tejida",
+   "color": "Rojo",
+   "categoria": "panuelos",
+   "imagen": "prendas/ACC-02.webp",
+   "alto_cm": 32
+  },
+  {
+   "id": "ACC-04",
+   "nombre": "Pañuelo",
+   "color": "Flores ciruela, rojo y menta sobre rosa claro, borde terracota",
+   "categoria": "panuelos",
+   "imagen": "prendas/ACC-04.webp",
+   "alto_cm": 44
+  },
+  {
+   "id": "ACC-05",
+   "nombre": "Cinturón ancho, hebilla dorada envejecida",
+   "color": "Café oscuro",
+   "categoria": "cinturones",
+   "imagen": "prendas/ACC-05.webp",
+   "alto_cm": 17
+  },
+  {
+   "id": "ACC-06",
+   "nombre": "Cinturón ancho, hebilla plateada envejecida",
+   "color": "Negro",
+   "categoria": "cinturones",
+   "imagen": "prendas/ACC-06.webp",
+   "alto_cm": 17
+  }
+ ],
+ "looks": [
+  {
+   "id": "look-1",
+   "nombre": "Drapeado en crema",
+   "prendas": [
+    "POL-15",
+    "PAN-01",
+    "CHA-07",
+    "ACC-05",
+    "ACC-01",
+    "ZAP-04"
+   ],
+   "imagen": "looks/look-1.jpg",
+   "composicion": [
+    [
+     "PAN-01",
+     37,
+     64
+    ],
+    [
+     "POL-15",
+     37,
+     11
+    ],
+    [
+     "CHA-07",
+     103,
+     8
+    ],
+    [
+     "ACC-05",
+     104,
+     79
+    ],
+    [
+     "ACC-01",
+     104,
+     101
+    ],
+    [
+     "ZAP-04",
+     102,
+     154
+    ]
+   ]
+  },
+  {
+   "id": "look-2",
+   "nombre": "Celeste y chocolate",
+   "prendas": [
+    "POL-14",
+    "PAN-10",
+    "ACC-01",
+    "ZAP-04"
+   ],
+   "imagen": "looks/look-2.jpg",
+   "composicion": [
+    [
+     "PAN-10",
+     38,
+     67
+    ],
+    [
+     "POL-14",
+     38,
+     19
+    ],
+    [
+     "ACC-01",
+     104,
+     45
+    ],
+    [
+     "ZAP-04",
+     102,
+     112
+    ]
+   ]
+  },
+  {
+   "id": "look-42",
+   "nombre": "Blazer negro y chocolate",
+   "prendas": [
+    "POL-06",
+    "PAN-10",
+    "CHA-01",
+    "ACC-05",
+    "ACC-01",
+    "ZAP-04"
+   ],
+   "imagen": "looks/look-42.jpg",
+   "composicion": [
+    [
+     "POL-06",
+     36.5,
+     15
+    ],
+    [
+     "PAN-10",
+     38,
+     69
+    ],
+    [
+     "CHA-01",
+     104,
+     11
+    ],
+    [
+     "ACC-05",
+     104,
+     81
+    ],
+    [
+     "ACC-01",
+     104,
+     103
+    ],
+    [
+     "ZAP-04",
+     102,
+     156
+    ]
+   ]
+  },
+  {
+   "id": "look-10",
+   "nombre": "Calado blanco, sastre negro",
+   "prendas": [
+    "POL-08",
+    "PAN-03",
+    "CHA-01",
+    "ZAP-01"
+   ],
+   "imagen": "looks/look-10.jpg",
+   "composicion": [
+    [
+     "PAN-03",
+     38,
+     62
+    ],
+    [
+     "POL-08",
+     38,
+     15
+    ],
+    [
+     "CHA-01",
+     104,
+     24
+    ],
+    [
+     "ZAP-01",
+     104,
+     130
+    ]
+   ]
+  },
+  {
+   "id": "look-44",
+   "nombre": "Drapeado, negro y gamuza",
+   "prendas": [
+    "POL-15",
+    "PAN-03",
+    "CHA-09",
+    "ACC-06",
+    "ACC-01",
+    "ZAP-01"
+   ],
+   "imagen": "looks/look-44.jpg",
+   "composicion": [
+    [
+     "POL-15",
+     37,
+     13
+    ],
+    [
+     "PAN-03",
+     37,
+     68
+    ],
+    [
+     "CHA-09",
+     102.5,
+     12
+    ],
+    [
+     "ACC-06",
+     104,
+     80
+    ],
+    [
+     "ACC-01",
+     104,
+     102
+    ],
+    [
+     "ZAP-01",
+     104,
+     155
+    ]
+   ]
+  },
+  {
+   "id": "look-38",
+   "nombre": "Satín chocolate",
+   "prendas": [
+    "POL-07",
+    "PAN-10",
+    "CHA-05",
+    "ACC-03",
+    "ZAP-04"
+   ],
+   "imagen": "looks/look-38.jpg",
+   "composicion": [
+    [
+     "PAN-10",
+     38,
+     64
+    ],
+    [
+     "POL-07",
+     38,
+     11
+    ],
+    [
+     "CHA-05",
+     102,
+     14
+    ],
+    [
+     "ACC-03",
+     104,
+     82
+    ],
+    [
+     "ZAP-04",
+     102,
+     146
+    ]
+   ]
+  },
+  {
+   "id": "look-46",
+   "nombre": "Cuello ancho sobre beige",
+   "prendas": [
+    "POL-09",
+    "PAN-08",
+    "CHA-07",
+    "ACC-05",
+    "ACC-01",
+    "ZAP-04"
+   ],
+   "imagen": "looks/look-46.jpg",
+   "composicion": [
+    [
+     "PAN-08",
+     38,
+     61
+    ],
+    [
+     "POL-09",
+     38,
+     14
+    ],
+    [
+     "CHA-07",
+     104,
+     8
+    ],
+    [
+     "ACC-05",
+     104,
+     79
+    ],
+    [
+     "ACC-01",
+     104,
+     101
+    ],
+    [
+     "ZAP-04",
+     102,
+     154
+    ]
+   ]
+  },
+  {
+   "id": "look-13",
+   "nombre": "Rojo sobre crema",
+   "prendas": [
+    "POL-10",
+    "PAN-01",
+    "CHA-09",
+    "ACC-01",
+    "ZAP-04"
+   ],
+   "imagen": "looks/look-13.jpg",
+   "composicion": [
+    [
+     "POL-10",
+     37,
+     11
+    ],
+    [
+     "PAN-01",
+     37,
+     60
+    ],
+    [
+     "CHA-09",
+     102,
+     14
+    ],
+    [
+     "ACC-01",
+     102,
+     86
+    ],
+    [
+     "ZAP-04",
+     100,
+     146
+    ]
+   ]
+  },
+  {
+   "id": "look-43",
+   "nombre": "Halter ciruela y negro",
+   "prendas": [
+    "POL-12",
+    "PAN-03",
+    "CHA-01",
+    "ACC-06",
+    "ACC-03",
+    "ZAP-01"
+   ],
+   "imagen": "looks/look-43.jpg",
+   "composicion": [
+    [
+     "POL-12",
+     39,
+     10
+    ],
+    [
+     "PAN-03",
+     38,
+     63
+    ],
+    [
+     "CHA-01",
+     104,
+     8
+    ],
+    [
+     "ACC-06",
+     104,
+     78
+    ],
+    [
+     "ACC-03",
+     104,
+     99
+    ],
+    [
+     "ZAP-01",
+     104,
+     155
+    ]
+   ]
+  },
+  {
+   "id": "look-22",
+   "nombre": "Lazos sobre crema",
+   "prendas": [
+    "POL-16",
+    "PAN-01",
+    "CHA-07",
+    "ACC-01",
+    "ZAP-04"
+   ],
+   "imagen": "looks/look-22.jpg",
+   "composicion": [
+    [
+     "PAN-01",
+     38,
+     63
+    ],
+    [
+     "POL-16",
+     38,
+     13
+    ],
+    [
+     "CHA-07",
+     102,
+     12
+    ],
+    [
+     "ACC-01",
+     103,
+     90
+    ],
+    [
+     "ZAP-04",
+     100,
+     149
+    ]
+   ]
+  },
+  {
+   "id": "look-39",
+   "nombre": "Volantes sobre beige",
+   "prendas": [
+    "POL-11",
+    "PAN-08",
+    "CHA-09",
+    "ACC-05",
+    "ACC-01",
+    "ZAP-04"
+   ],
+   "imagen": "looks/look-39.jpg",
+   "composicion": [
+    [
+     "PAN-08",
+     38,
+     58
+    ],
+    [
+     "POL-11",
+     39,
+     14
+    ],
+    [
+     "CHA-09",
+     102.5,
+     14
+    ],
+    [
+     "ACC-05",
+     104,
+     84
+    ],
+    [
+     "ACC-01",
+     104,
+     106
+    ],
+    [
+     "ZAP-04",
+     102,
+     159
+    ]
+   ]
+  },
+  {
+   "id": "look-58",
+   "nombre": "Satín sobre crema",
+   "prendas": [
+    "POL-07",
+    "PAN-01",
+    "CHA-03",
+    "ACC-03",
+    "ZAP-04"
+   ],
+   "imagen": "looks/look-58.jpg",
+   "composicion": [
+    [
+     "PAN-01",
+     38,
+     68
+    ],
+    [
+     "POL-07",
+     38,
+     8
+    ],
+    [
+     "CHA-03",
+     104,
+     12
+    ],
+    [
+     "ACC-03",
+     104,
+     86
+    ],
+    [
+     "ZAP-04",
+     102,
+     149
+    ]
+   ]
+  },
+  {
+   "id": "look-6",
+   "nombre": "Crema con cinturón",
+   "prendas": [
+    "POL-06",
+    "PAN-08",
+    "CHA-09",
+    "ACC-05",
+    "ACC-03",
+    "ZAP-04"
+   ],
+   "imagen": "looks/look-6.jpg",
+   "composicion": [
+    [
+     "PAN-08",
+     38,
+     64
+    ],
+    [
+     "POL-06",
+     38,
+     10
+    ],
+    [
+     "CHA-09",
+     104,
+     18
+    ],
+    [
+     "ACC-05",
+     102,
+     84
+    ],
+    [
+     "ACC-03",
+     104,
+     104
+    ],
+    [
+     "ZAP-04",
+     100,
+     160
+    ]
+   ]
+  },
+  {
+   "id": "look-54",
+   "nombre": "Calado blanco y chocolate",
+   "prendas": [
+    "POL-08",
+    "PAN-02",
+    "CHA-05",
+    "ACC-03",
+    "ZAP-04"
+   ],
+   "imagen": "looks/look-54.jpg",
+   "composicion": [
+    [
+     "PAN-02",
+     39,
+     64
+    ],
+    [
+     "POL-08",
+     39,
+     15
+    ],
+    [
+     "CHA-05",
+     102,
+     16
+    ],
+    [
+     "ACC-03",
+     104,
+     82
+    ],
+    [
+     "ZAP-04",
+     102,
+     146
+    ]
+   ]
+  },
+  {
+   "id": "look-12",
+   "nombre": "Chocolate de pies a cabeza",
+   "prendas": [
+    "POL-02",
+    "PAN-10",
+    "CHA-07",
+    "ACC-03",
+    "ZAP-04"
+   ],
+   "imagen": "looks/look-12.jpg",
+   "composicion": [
+    [
+     "PAN-10",
+     38,
+     65
+    ],
+    [
+     "POL-02",
+     38,
+     16
+    ],
+    [
+     "CHA-07",
+     102,
+     12
+    ],
+    [
+     "ACC-03",
+     104,
+     86
+    ],
+    [
+     "ZAP-04",
+     100,
+     148
+    ]
+   ]
+  },
+  {
+   "id": "look-51",
+   "nombre": "Negro, chocolate y oliva",
+   "prendas": [
+    "POL-05",
+    "PAN-10",
+    "CHA-08",
+    "ACC-05",
+    "ACC-01",
+    "ZAP-04"
+   ],
+   "imagen": "looks/look-51.jpg",
+   "composicion": [
+    [
+     "POL-05",
+     36.5,
+     15
+    ],
+    [
+     "PAN-10",
+     38,
+     69
+    ],
+    [
+     "CHA-08",
+     104,
+     10
+    ],
+    [
+     "ACC-05",
+     104,
+     80
+    ],
+    [
+     "ACC-01",
+     104,
+     102
+    ],
+    [
+     "ZAP-04",
+     102,
+     155
+    ]
+   ]
+  },
+  {
+   "id": "look-32",
+   "nombre": "Crema total y oliva",
+   "prendas": [
+    "POL-06",
+    "PAN-01",
+    "CHA-08",
+    "ACC-01",
+    "ZAP-04"
+   ],
+   "imagen": "looks/look-32.jpg",
+   "composicion": [
+    [
+     "POL-06",
+     38,
+     12
+    ],
+    [
+     "PAN-01",
+     38,
+     65
+    ],
+    [
+     "CHA-08",
+     104,
+     12
+    ],
+    [
+     "ACC-01",
+     104,
+     90
+    ],
+    [
+     "ZAP-04",
+     102,
+     150
+    ]
+   ]
+  },
+  {
+   "id": "look-28",
+   "nombre": "Blanco y negro mínimo",
+   "prendas": [
+    "POL-04",
+    "PAN-09",
+    "CHA-01",
+    "ZAP-01"
+   ],
+   "imagen": "looks/look-28.jpg",
+   "composicion": [
+    [
+     "POL-04",
+     38,
+     18
+    ],
+    [
+     "PAN-09",
+     38,
+     74
+    ],
+    [
+     "CHA-01",
+     104,
+     26
+    ],
+    [
+     "ZAP-01",
+     104,
+     130
+    ]
+   ]
+  },
+  {
+   "id": "look-52",
+   "nombre": "Negro, blanco y rojo",
+   "prendas": [
+    "POL-05",
+    "PAN-07",
+    "CHA-04",
+    "ACC-02",
+    "ACC-03",
+    "ZAP-01"
+   ],
+   "imagen": "looks/look-52.jpg",
+   "composicion": [
+    [
+     "PAN-07",
+     38,
+     70
+    ],
+    [
+     "POL-05",
+     38,
+     18
+    ],
+    [
+     "CHA-04",
+     104,
+     6
+    ],
+    [
+     "ACC-02",
+     104,
+     69
+    ],
+    [
+     "ACC-03",
+     104,
+     105
+    ],
+    [
+     "ZAP-01",
+     104,
+     158
+    ]
+   ]
+  },
+  {
+   "id": "look-18",
+   "nombre": "Blanco amplio, chocolate recto",
+   "prendas": [
+    "POL-13",
+    "PAN-10",
+    "ACC-05",
+    "ACC-01",
+    "ZAP-04"
+   ],
+   "imagen": "looks/look-18.jpg",
+   "composicion": [
+    [
+     "POL-13",
+     41,
+     14
+    ],
+    [
+     "PAN-10",
+     38,
+     69
+    ],
+    [
+     "ACC-05",
+     106,
+     36
+    ],
+    [
+     "ACC-01",
+     106,
+     70
+    ],
+    [
+     "ZAP-04",
+     104,
+     132
+    ]
+   ]
+  },
+  {
+   "id": "look-3",
+   "nombre": "Rojo con pañuelo",
+   "prendas": [
+    "POL-10",
+    "PAN-02",
+    "CHA-09",
+    "ACC-01",
+    "ACC-04",
+    "ZAP-02"
+   ],
+   "imagen": "looks/look-3.jpg",
+   "composicion": [
+    [
+     "POL-10",
+     36,
+     11
+    ],
+    [
+     "PAN-02",
+     36,
+     60
+    ],
+    [
+     "CHA-09",
+     101,
+     12
+    ],
+    [
+     "ACC-01",
+     95,
+     86
+    ],
+    [
+     "ACC-04",
+     121,
+     82
+    ],
+    [
+     "ZAP-02",
+     98,
+     150
+    ]
+   ]
+  },
+  {
+   "id": "look-9",
+   "nombre": "Cuello protagonista",
+   "prendas": [
+    "POL-09",
+    "PAN-02",
+    "CHA-07",
+    "ACC-01",
+    "ZAP-02"
+   ],
+   "imagen": "looks/look-9.jpg",
+   "composicion": [
+    [
+     "PAN-02",
+     37,
+     62
+    ],
+    [
+     "POL-09",
+     37,
+     15
+    ],
+    [
+     "CHA-07",
+     102,
+     12
+    ],
+    [
+     "ACC-01",
+     103,
+     90
+    ],
+    [
+     "ZAP-02",
+     102,
+     151
+    ]
+   ]
+  },
+  {
+   "id": "look-45",
+   "nombre": "Crema, blanco y pañuelo",
+   "prendas": [
+    "POL-06",
+    "PAN-07",
+    "ACC-04",
+    "ACC-01",
+    "ZAP-02"
+   ],
+   "imagen": "looks/look-45.jpg",
+   "composicion": [
+    [
+     "PAN-07",
+     38,
+     70
+    ],
+    [
+     "POL-06",
+     38,
+     18
+    ],
+    [
+     "ACC-04",
+     104,
+     20
+    ],
+    [
+     "ACC-01",
+     104,
+     76
+    ],
+    [
+     "ZAP-02",
+     102,
+     138
+    ]
+   ]
+  },
+  {
+   "id": "look-31",
+   "nombre": "Halter ciruela",
+   "prendas": [
+    "POL-12",
+    "PAN-01",
+    "CHA-03",
+    "ACC-03",
+    "ZAP-02"
+   ],
+   "imagen": "looks/look-31.jpg",
+   "composicion": [
+    [
+     "POL-12",
+     38,
+     11
+    ],
+    [
+     "PAN-01",
+     38,
+     64
+    ],
+    [
+     "CHA-03",
+     102,
+     12
+    ],
+    [
+     "ACC-03",
+     104,
+     86
+    ],
+    [
+     "ZAP-02",
+     102,
+     151
+    ]
+   ]
+  },
+  {
+   "id": "look-15",
+   "nombre": "Rayas café sobre crema",
+   "prendas": [
+    "POL-03",
+    "PAN-01",
+    "CHA-09",
+    "ACC-01",
+    "ZAP-02"
+   ],
+   "imagen": "looks/look-15.jpg",
+   "composicion": [
+    [
+     "POL-03",
+     39,
+     10
+    ],
+    [
+     "PAN-01",
+     39,
+     71
+    ],
+    [
+     "CHA-09",
+     102.5,
+     29
+    ],
+    [
+     "ACC-01",
+     104,
+     95
+    ],
+    [
+     "ZAP-02",
+     102,
+     153
+    ]
+   ]
+  },
+  {
+   "id": "look-5",
+   "nombre": "Chocolate sobre blanco",
+   "prendas": [
+    "POL-02",
+    "PAN-07",
+    "CHA-07",
+    "ACC-01",
+    "ZAP-02"
+   ],
+   "imagen": "looks/look-5.jpg",
+   "composicion": [
+    [
+     "PAN-07",
+     38,
+     72
+    ],
+    [
+     "POL-02",
+     38,
+     23
+    ],
+    [
+     "CHA-07",
+     102,
+     17
+    ],
+    [
+     "ACC-01",
+     104,
+     94
+    ],
+    [
+     "ZAP-02",
+     104,
+     150
+    ]
+   ]
+  },
+  {
+   "id": "look-37",
+   "nombre": "Polo a rayas sobre blanco",
+   "prendas": [
+    "POL-01",
+    "PAN-07",
+    "CHA-03",
+    "ACC-01",
+    "ZAP-02"
+   ],
+   "imagen": "looks/look-37.jpg",
+   "composicion": [
+    [
+     "PAN-07",
+     38,
+     65
+    ],
+    [
+     "POL-01",
+     38,
+     19
+    ],
+    [
+     "CHA-03",
+     104,
+     14
+    ],
+    [
+     "ACC-01",
+     104,
+     88
+    ],
+    [
+     "ZAP-02",
+     102,
+     146
+    ]
+   ]
+  },
+  {
+   "id": "look-61",
+   "nombre": "Lazos sobre chocolate",
+   "prendas": [
+    "POL-16",
+    "PAN-02",
+    "CHA-07",
+    "ACC-03",
+    "ZAP-02"
+   ],
+   "imagen": "looks/look-61.jpg",
+   "composicion": [
+    [
+     "PAN-02",
+     39,
+     56
+    ],
+    [
+     "POL-16",
+     39,
+     13
+    ],
+    [
+     "CHA-07",
+     102,
+     10
+    ],
+    [
+     "ACC-03",
+     104,
+     84
+    ],
+    [
+     "ZAP-02",
+     102,
+     147
+    ]
+   ]
+  },
+  {
+   "id": "look-19",
+   "nombre": "Crema, café y flores",
+   "prendas": [
+    "POL-06",
+    "PAN-02",
+    "CHA-07",
+    "ACC-03",
+    "ACC-04",
+    "ZAP-02"
+   ],
+   "imagen": "looks/look-19.jpg",
+   "composicion": [
+    [
+     "POL-06",
+     38,
+     10
+    ],
+    [
+     "PAN-02",
+     38,
+     65
+    ],
+    [
+     "CHA-07",
+     104,
+     12
+    ],
+    [
+     "ACC-03",
+     94,
+     90
+    ],
+    [
+     "ACC-04",
+     121,
+     92
+    ],
+    [
+     "ZAP-02",
+     104,
+     152
+    ]
+   ]
+  },
+  {
+   "id": "look-60",
+   "nombre": "Celeste sobre blanco",
+   "prendas": [
+    "POL-14",
+    "PAN-07",
+    "CHA-03",
+    "ACC-01",
+    "ZAP-02"
+   ],
+   "imagen": "looks/look-60.jpg",
+   "composicion": [
+    [
+     "PAN-07",
+     38,
+     71
+    ],
+    [
+     "POL-14",
+     38,
+     24
+    ],
+    [
+     "CHA-03",
+     104,
+     14
+    ],
+    [
+     "ACC-01",
+     104,
+     88
+    ],
+    [
+     "ZAP-02",
+     102,
+     146
+    ]
+   ]
+  },
+  {
+   "id": "look-7",
+   "nombre": "Rayas café en columna",
+   "prendas": [
+    "POL-03",
+    "PAN-02",
+    "CHA-09",
+    "ZAP-02"
+   ],
+   "imagen": "looks/look-7.jpg",
+   "composicion": [
+    [
+     "POL-03",
+     39,
+     9
+    ],
+    [
+     "PAN-02",
+     39,
+     71
+    ],
+    [
+     "CHA-09",
+     104,
+     30
+    ],
+    [
+     "ZAP-02",
+     102,
+     150
+    ]
+   ]
+  },
+  {
+   "id": "look-25",
+   "nombre": "Rojo y negro",
+   "prendas": [
+    "POL-10",
+    "PAN-03",
+    "CHA-01",
+    "ZAP-03"
+   ],
+   "imagen": "looks/look-25.jpg",
+   "composicion": [
+    [
+     "POL-10",
+     38,
+     12
+    ],
+    [
+     "PAN-03",
+     38,
+     61
+    ],
+    [
+     "CHA-01",
+     104,
+     24
+    ],
+    [
+     "ZAP-03",
+     104,
+     134
+    ]
+   ]
+  },
+  {
+   "id": "look-11",
+   "nombre": "Negro con pañuelo",
+   "prendas": [
+    "POL-05",
+    "PAN-09",
+    "CHA-01",
+    "ACC-04",
+    "ZAP-03"
+   ],
+   "imagen": "looks/look-11.jpg",
+   "composicion": [
+    [
+     "POL-05",
+     38,
+     19
+    ],
+    [
+     "PAN-09",
+     38,
+     75
+    ],
+    [
+     "CHA-01",
+     104,
+     16
+    ],
+    [
+     "ACC-04",
+     104,
+     88
+    ],
+    [
+     "ZAP-03",
+     103,
+     144
+    ]
+   ]
+  },
+  {
+   "id": "look-41",
+   "nombre": "Crema, negro y rojo",
+   "prendas": [
+    "POL-06",
+    "PAN-09",
+    "CHA-03",
+    "ACC-02",
+    "ZAP-03"
+   ],
+   "imagen": "looks/look-41.jpg",
+   "composicion": [
+    [
+     "POL-06",
+     38,
+     18
+    ],
+    [
+     "PAN-09",
+     38,
+     74
+    ],
+    [
+     "CHA-03",
+     104,
+     14
+    ],
+    [
+     "ACC-02",
+     104,
+     90
+    ],
+    [
+     "ZAP-03",
+     104,
+     136
+    ]
+   ]
+  },
+  {
+   "id": "look-47",
+   "nombre": "Cuello ancho y jeans ancho",
+   "prendas": [
+    "POL-09",
+    "PAN-04",
+    "ACC-05",
+    "ACC-01",
+    "ZAP-04"
+   ],
+   "imagen": "looks/look-47.jpg",
+   "composicion": [
+    [
+     "POL-09",
+     38,
+     20
+    ],
+    [
+     "PAN-04",
+     38,
+     69
+    ],
+    [
+     "ACC-05",
+     106,
+     36
+    ],
+    [
+     "ACC-01",
+     106,
+     70
+    ],
+    [
+     "ZAP-04",
+     104,
+     132
+    ]
+   ]
+  },
+  {
+   "id": "look-33",
+   "nombre": "Volantes y pierna ancha",
+   "prendas": [
+    "POL-11",
+    "PAN-04",
+    "CHA-09",
+    "ACC-05",
+    "ACC-01",
+    "ZAP-04"
+   ],
+   "imagen": "looks/look-33.jpg",
+   "composicion": [
+    [
+     "POL-11",
+     40,
+     15
+    ],
+    [
+     "PAN-04",
+     39,
+     56
+    ],
+    [
+     "CHA-09",
+     102.5,
+     16
+    ],
+    [
+     "ACC-05",
+     104,
+     88
+    ],
+    [
+     "ACC-01",
+     104,
+     108
+    ],
+    [
+     "ZAP-04",
+     102,
+     160
+    ]
+   ]
+  },
+  {
+   "id": "look-29",
+   "nombre": "Satín de día",
+   "prendas": [
+    "POL-07",
+    "PAN-06",
+    "CHA-02",
+    "ACC-03",
+    "ZAP-04"
+   ],
+   "imagen": "looks/look-29.jpg",
+   "composicion": [
+    [
+     "PAN-06",
+     38,
+     66
+    ],
+    [
+     "POL-07",
+     38,
+     11
+    ],
+    [
+     "CHA-02",
+     102,
+     11
+    ],
+    [
+     "ACC-03",
+     104,
+     86
+    ],
+    [
+     "ZAP-04",
+     102,
+     148
+    ]
+   ]
+  },
+  {
+   "id": "look-53",
+   "nombre": "Calado blanco y jeans",
+   "prendas": [
+    "POL-08",
+    "PAN-06",
+    "CHA-08",
+    "ACC-01",
+    "ZAP-04"
+   ],
+   "imagen": "looks/look-53.jpg",
+   "composicion": [
+    [
+     "PAN-06",
+     38,
+     71
+    ],
+    [
+     "POL-08",
+     38,
+     23
+    ],
+    [
+     "CHA-08",
+     104,
+     12
+    ],
+    [
+     "ACC-01",
+     104,
+     88
+    ],
+    [
+     "ZAP-04",
+     102,
+     146
+    ]
+   ]
+  },
+  {
+   "id": "look-4",
+   "nombre": "Calado blanco y denim negro",
+   "prendas": [
+    "POL-13",
+    "PAN-05",
+    "CHA-06",
+    "ACC-06",
+    "ZAP-01"
+   ],
+   "imagen": "looks/look-4.jpg",
+   "composicion": [
+    [
+     "POL-13",
+     44,
+     19
+    ],
+    [
+     "PAN-05",
+     45,
+     64
+    ],
+    [
+     "CHA-06",
+     112,
+     22
+    ],
+    [
+     "ACC-06",
+     108,
+     102
+    ],
+    [
+     "ZAP-01",
+     106,
+     138
+    ]
+   ]
+  },
+  {
+   "id": "look-24",
+   "nombre": "Azul sobre azul",
+   "prendas": [
+    "POL-14",
+    "PAN-06",
+    "ACC-05",
+    "ACC-01",
+    "ZAP-04"
+   ],
+   "imagen": "looks/look-24.jpg",
+   "composicion": [
+    [
+     "PAN-06",
+     38,
+     72
+    ],
+    [
+     "POL-14",
+     38,
+     24
+    ],
+    [
+     "ACC-05",
+     104,
+     36
+    ],
+    [
+     "ACC-01",
+     104,
+     70
+    ],
+    [
+     "ZAP-04",
+     102,
+     132
+    ]
+   ]
+  },
+  {
+   "id": "look-57",
+   "nombre": "Chocolate y jeans",
+   "prendas": [
+    "POL-02",
+    "PAN-06",
+    "CHA-05",
+    "ACC-01",
+    "ZAP-02"
+   ],
+   "imagen": "looks/look-57.jpg",
+   "composicion": [
+    [
+     "PAN-06",
+     38,
+     72
+    ],
+    [
+     "POL-02",
+     38,
+     22
+    ],
+    [
+     "CHA-05",
+     102,
+     16
+    ],
+    [
+     "ACC-01",
+     104,
+     86
+    ],
+    [
+     "ZAP-02",
+     102,
+     146
+    ]
+   ]
+  },
+  {
+   "id": "look-23",
+   "nombre": "Cuello sobre solapa",
+   "prendas": [
+    "POL-09",
+    "PAN-05",
+    "CHA-01",
+    "ACC-06",
+    "ZAP-01"
+   ],
+   "imagen": "looks/look-23.jpg",
+   "composicion": [
+    [
+     "POL-09",
+     40,
+     18
+    ],
+    [
+     "PAN-05",
+     40,
+     67
+    ],
+    [
+     "CHA-01",
+     104,
+     18
+    ],
+    [
+     "ACC-06",
+     104,
+     96
+    ],
+    [
+     "ZAP-01",
+     104,
+     132
+    ]
+   ]
+  },
+  {
+   "id": "look-59",
+   "nombre": "Lino blanco, jeans y pañuelo",
+   "prendas": [
+    "POL-13",
+    "PAN-06",
+    "ACC-05",
+    "ACC-01",
+    "ACC-04",
+    "ZAP-02"
+   ],
+   "imagen": "looks/look-59.jpg",
+   "composicion": [
+    [
+     "POL-13",
+     41,
+     18
+    ],
+    [
+     "PAN-06",
+     38,
+     71
+    ],
+    [
+     "ACC-05",
+     106,
+     32
+    ],
+    [
+     "ACC-01",
+     100,
+     66
+    ],
+    [
+     "ACC-04",
+     122,
+     72
+    ],
+    [
+     "ZAP-02",
+     104,
+     134
+    ]
+   ]
+  },
+  {
+   "id": "look-16",
+   "nombre": "Drapeado con denim",
+   "prendas": [
+    "POL-15",
+    "PAN-06",
+    "CHA-07",
+    "ACC-03",
+    "ZAP-04"
+   ],
+   "imagen": "looks/look-16.jpg",
+   "composicion": [
+    [
+     "PAN-06",
+     38,
+     66
+    ],
+    [
+     "POL-15",
+     38,
+     15
+    ],
+    [
+     "CHA-07",
+     102,
+     14
+    ],
+    [
+     "ACC-03",
+     104,
+     88
+    ],
+    [
+     "ZAP-04",
+     100,
+     148
+    ]
+   ]
+  },
+  {
+   "id": "look-49",
+   "nombre": "Polo a rayas y denim negro",
+   "prendas": [
+    "POL-01",
+    "PAN-05",
+    "CHA-06",
+    "ACC-03",
+    "ZAP-03"
+   ],
+   "imagen": "looks/look-49.jpg",
+   "composicion": [
+    [
+     "PAN-05",
+     38,
+     70
+    ],
+    [
+     "POL-01",
+     38,
+     16
+    ],
+    [
+     "CHA-06",
+     104,
+     14
+    ],
+    [
+     "ACC-03",
+     104,
+     84
+    ],
+    [
+     "ZAP-03",
+     104,
+     146
+    ]
+   ]
+  },
+  {
+   "id": "look-8",
+   "nombre": "Rayas con lazos y denim",
+   "prendas": [
+    "POL-16",
+    "PAN-06",
+    "CHA-07",
+    "ACC-01",
+    "ZAP-04"
+   ],
+   "imagen": "looks/look-8.jpg",
+   "composicion": [
+    [
+     "PAN-06",
+     38,
+     67
+    ],
+    [
+     "POL-16",
+     38,
+     18
+    ],
+    [
+     "CHA-07",
+     102,
+     14
+    ],
+    [
+     "ACC-01",
+     103,
+     92
+    ],
+    [
+     "ZAP-04",
+     100,
+     148
+    ]
+   ]
+  },
+  {
+   "id": "look-56",
+   "nombre": "Volantes y denim negro",
+   "prendas": [
+    "POL-11",
+    "PAN-05",
+    "ACC-06",
+    "ACC-03",
+    "ZAP-01"
+   ],
+   "imagen": "looks/look-56.jpg",
+   "composicion": [
+    [
+     "POL-11",
+     39,
+     24
+    ],
+    [
+     "PAN-05",
+     39,
+     71
+    ],
+    [
+     "ACC-06",
+     106,
+     34
+    ],
+    [
+     "ACC-03",
+     106,
+     66
+    ],
+    [
+     "ZAP-01",
+     105,
+     132
+    ]
+   ]
+  },
+  {
+   "id": "look-48",
+   "nombre": "Cuello ancho, chaleco y jeans",
+   "prendas": [
+    "POL-09",
+    "PAN-06",
+    "CHA-06",
+    "ACC-06",
+    "ACC-03",
+    "ZAP-03"
+   ],
+   "imagen": "looks/look-48.jpg",
+   "composicion": [
+    [
+     "POL-09",
+     38,
+     20
+    ],
+    [
+     "PAN-06",
+     38,
+     69
+    ],
+    [
+     "CHA-06",
+     104,
+     12
+    ],
+    [
+     "ACC-06",
+     104,
+     78
+    ],
+    [
+     "ACC-03",
+     104,
+     99
+    ],
+    [
+     "ZAP-03",
+     104,
+     156
+    ]
+   ]
+  },
+  {
+   "id": "look-50",
+   "nombre": "Polo a rayas y jeans",
+   "prendas": [
+    "POL-01",
+    "PAN-06",
+    "CHA-02",
+    "ACC-01",
+    "ZAP-02"
+   ],
+   "imagen": "looks/look-50.jpg",
+   "composicion": [
+    [
+     "PAN-06",
+     38,
+     72
+    ],
+    [
+     "POL-01",
+     38,
+     18
+    ],
+    [
+     "CHA-02",
+     104,
+     14
+    ],
+    [
+     "ACC-01",
+     104,
+     90
+    ],
+    [
+     "ZAP-02",
+     102,
+     147
+    ]
+   ]
+  },
+  {
+   "id": "look-36",
+   "nombre": "Ciruela y denim negro",
+   "prendas": [
+    "POL-12",
+    "PAN-05",
+    "CHA-04",
+    "ACC-06",
+    "ZAP-01"
+   ],
+   "imagen": "looks/look-36.jpg",
+   "composicion": [
+    [
+     "POL-12",
+     39,
+     14
+    ],
+    [
+     "PAN-05",
+     39,
+     67
+    ],
+    [
+     "CHA-04",
+     104,
+     16
+    ],
+    [
+     "ACC-06",
+     104,
+     92
+    ],
+    [
+     "ZAP-01",
+     104,
+     130
+    ]
+   ]
+  },
+  {
+   "id": "look-55",
+   "nombre": "Blanco, jeans ancho y rojo",
+   "prendas": [
+    "POL-04",
+    "PAN-04",
+    "CHA-04",
+    "ACC-02",
+    "ACC-03",
+    "ZAP-03"
+   ],
+   "imagen": "looks/look-55.jpg",
+   "composicion": [
+    [
+     "POL-04",
+     38,
+     15
+    ],
+    [
+     "PAN-04",
+     38,
+     70
+    ],
+    [
+     "CHA-04",
+     104,
+     7
+    ],
+    [
+     "ACC-02",
+     104,
+     70
+    ],
+    [
+     "ACC-03",
+     104,
+     106
+    ],
+    [
+     "ZAP-03",
+     104,
+     160
+    ]
+   ]
+  },
+  {
+   "id": "look-40",
+   "nombre": "Rayas y denim",
+   "prendas": [
+    "POL-03",
+    "PAN-06",
+    "CHA-09",
+    "ACC-01",
+    "ZAP-02"
+   ],
+   "imagen": "looks/look-40.jpg",
+   "composicion": [
+    [
+     "POL-03",
+     39,
+     12
+    ],
+    [
+     "PAN-06",
+     39,
+     73
+    ],
+    [
+     "CHA-09",
+     102.5,
+     31
+    ],
+    [
+     "ACC-01",
+     104,
+     97
+    ],
+    [
+     "ZAP-02",
+     102,
+     152
+    ]
+   ]
+  },
+  {
+   "id": "look-14",
+   "nombre": "Blanco, denim y hebilla",
+   "prendas": [
+    "POL-04",
+    "PAN-06",
+    "CHA-02",
+    "ACC-05",
+    "ZAP-02"
+   ],
+   "imagen": "looks/look-14.jpg",
+   "composicion": [
+    [
+     "POL-04",
+     38,
+     15
+    ],
+    [
+     "PAN-06",
+     38,
+     71
+    ],
+    [
+     "CHA-02",
+     104,
+     16
+    ],
+    [
+     "ACC-05",
+     104,
+     94
+    ],
+    [
+     "ZAP-02",
+     104,
+     136
+    ]
+   ]
+  }
+ ]
+}
